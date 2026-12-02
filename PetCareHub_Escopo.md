@@ -502,6 +502,16 @@ erDiagram
         string Forma
         datetime PagoEm
     }
+    ASPNET_ROLES {
+        int Id PK
+        string Name
+        string NormalizedName UK "Administrador, Atendente, Veterinario, Tutor"
+        string ConcurrencyStamp
+    }
+    ASPNET_USER_ROLES {
+        int UserId PK, FK "Usuarios.Id"
+        int RoleId PK, FK "AspNetRoles.Id"
+    }
 ```
 
 ### 8.3 Cardinalidades exigidas

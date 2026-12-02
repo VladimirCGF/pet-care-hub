@@ -29,6 +29,20 @@ PetCareHub.sln
 
 ---
 
+## Documentação e Diagramas
+
+Todos os diagramas estão em Mermaid no [`PetCareHub_Escopo.md`](PetCareHub_Escopo.md). O GitHub os renderiza automaticamente; no VS Code, use a extensão *Markdown Preview Mermaid Support*.
+
+| Documento | Onde |
+|---|---|
+| **Diagrama de casos de uso** (Marco 1): atores, casos de uso UC00–UC17 e o ViaCEP | [Escopo §4](PetCareHub_Escopo.md#4-diagrama-de-casos-de-uso) |
+| **Diagrama do banco** (Marco 2): entidades, cardinalidades (1:1, 1:N, N:N, herança) e chaves PK/FK/UK | [Escopo §8.2](PetCareHub_Escopo.md#82-diagrama-do-banco) |
+| Perfis, regras de negócio (RN01–RN15) e teste de aceite | [Escopo §3, §5 e §6](PetCareHub_Escopo.md) |
+| Estado do projeto e pendências | [`PRD.md`](PRD.md) |
+| Plano da migração para o ASP.NET Core Identity | [`PLANO_MIGRACAO_IDENTITY.md`](PLANO_MIGRACAO_IDENTITY.md) |
+
+---
+
 ## Configuração Local (SQL Server e Segredos)
 
 As credenciais e a chave do JWT **não** ficam versionadas em `appsettings.json` (veja o modelo em `src/PetCareHub.Api/appsettings.Example.json`). Configure via **User Secrets** no projeto da API:
