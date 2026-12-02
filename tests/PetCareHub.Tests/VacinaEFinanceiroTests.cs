@@ -10,7 +10,7 @@ public class VacinaEFinanceiroTests
     [Fact]
     public void Vacina_DeveRejeitarEspecieIncompativel_RN09()
     {
-        var tutor = new Tutor("Maria", "tutor@petcare.demo", "hash", "52998224725", "11999990000");
+        var tutor = new Tutor("Maria", "tutor@petcare.demo", "52998224725", "11999990000");
         var cao = new Especie("Cão");
         var gato = new Especie("Gato");
         typeof(Especie).GetProperty(nameof(Especie.Id))!.SetValue(cao, 1);
@@ -20,7 +20,7 @@ public class VacinaEFinanceiroTests
         var mimi = new Animal(tutor, racaGato, gato.Id, "Mimi", null, 4m, new DateOnly(2026, 12, 1));
         var vacinaCao = new Vacina(cao, "V10", 3, 21, 365, 90m);
 
-        var vet = new Veterinario("Dra. Ana", "vet@petcare.demo", "hash", "00001", "SP");
+        var vet = new Veterinario("Dra. Ana", "vet@petcare.demo", "00001", "SP");
         var agora = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
         var at = Agendamento.Criar(mimi, vet, tutor, agora.AddHours(1), 30, null, agora)
             .IniciarAtendimento(vet.Id, agora, Fuso);
@@ -34,12 +34,12 @@ public class VacinaEFinanceiroTests
     [Fact]
     public void Vacina_EsquemaPrimarioEReforco_DevemRespeitarIntervaloECalcularProximaDose_RN09_RN10()
     {
-        var tutor = new Tutor("Maria", "tutor@petcare.demo", "hash", "52998224725", "11999990000");
+        var tutor = new Tutor("Maria", "tutor@petcare.demo", "52998224725", "11999990000");
         var cao = new Especie("Cão");
         var raca = cao.AdicionarRaca("Labrador");
         var thor = new Animal(tutor, raca, raca.EspecieId, "Thor", null, 25m, new DateOnly(2026, 12, 1));
         var v10 = new Vacina(cao, "V10", totalDosesEsquema: 2, intervaloDosesDias: 21, reforcoDias: 365, valorPadrao: 90m);
-        var vet = new Veterinario("Dra. Ana", "vet@petcare.demo", "hash", "00001", "SP");
+        var vet = new Veterinario("Dra. Ana", "vet@petcare.demo", "00001", "SP");
         var agora = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
         var hoje = new DateOnly(2026, 12, 1);
 
@@ -72,11 +72,11 @@ public class VacinaEFinanceiroTests
     [Fact]
     public void LancamentoFinanceiro_PagamentosParcialETotalEExcesso_RN13()
     {
-        var tutor = new Tutor("Maria", "tutor@petcare.demo", "hash", "52998224725", "11999990000");
+        var tutor = new Tutor("Maria", "tutor@petcare.demo", "52998224725", "11999990000");
         var cao = new Especie("Cão");
         var raca = cao.AdicionarRaca("SRD");
         var rex = new Animal(tutor, raca, raca.EspecieId, "Rex", null, 12m, new DateOnly(2026, 12, 1));
-        var vet = new Veterinario("Dra. Ana", "vet@petcare.demo", "hash", "00001", "SP");
+        var vet = new Veterinario("Dra. Ana", "vet@petcare.demo", "00001", "SP");
         var agora = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
         var at = Agendamento.Criar(rex, vet, tutor, agora.AddHours(1), 30, null, agora)
             .IniciarAtendimento(vet.Id, agora, Fuso);

@@ -33,8 +33,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Relogio>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UsuarioAtual>();
-builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<EnderecoService>();
 builder.Services.AddScoped<TutorService>();
@@ -52,6 +52,27 @@ builder.Services.AddHttpClient<IViaCepClient, ViaCepClient>(c =>
     c.Timeout = TimeSpan.FromSeconds(viaCep.TimeoutSegundos);
     c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
 });
+
+// ---------- ASP.NET Core Identity (usuários, senhas, roles e lockout) ----------
+// AddIdentityCore (e não AddIdentity): não registra cookie como esquema padrão,
+// então 401/403 continuam saindo como ProblemDetails do JWT, sem redirect para /Account/Login.
+builder.Services.AddIdentityCore<Usuario>(o =>
+    {
+        o.User.RequireUniqueEmail = true;
+        // Mesma regra já exibida no front e validada nos DTOs: mínimo de 6 caracteres.
+        o.Password.RequiredLength = 6;
+        o.Password.RequireDigit = false;
+        o.Password.RequireLowercase = false;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireNonAlphanumeric = false;
+        o.Lockout.AllowedForNewUsers = true;
+        o.Lockout.MaxFailedAccessAttempts = 5;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddRoles<IdentityRole<int>>()
+    .AddEntityFrameworkStores<PetCareHubDbContext>()
+    .AddSignInManager()
+    .AddErrorDescriber<IdentityErrosPtBr>();
 
 // ---------- Autenticação JWT e autorização por perfil ----------
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -122,8 +143,8 @@ using (var scope = app.Services.CreateScope())
 
     if (config.GetValue("Database:ExecutarSeed", true))
     {
-        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Usuario>>();
-        await DbSeeder.SeedAsync(db, senha => hasher.HashPassword(null!, senha));
+        var usuarios = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+        await DbSeeder.SeedAsync(db, usuarios);
     }
 }
 

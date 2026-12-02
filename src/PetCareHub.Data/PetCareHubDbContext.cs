@@ -1,11 +1,18 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PetCareHub.Domain.Entidades;
 
 namespace PetCareHub.Data;
 
-public class PetCareHubDbContext(DbContextOptions<PetCareHubDbContext> options) : DbContext(options)
+/// <summary>
+/// Contexto do domínio + ASP.NET Core Identity (usuários na tabela "Usuarios" com herança TPT, roles em AspNetRoles).
+/// </summary>
+public class PetCareHubDbContext(DbContextOptions<PetCareHubDbContext> options)
+    : IdentityDbContext<Usuario, IdentityRole<int>, int>(options)
 {
+    /// <summary>Mesmo conjunto que <c>Users</c> do Identity; mantido para as consultas de domínio.</summary>
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Tutor> Tutores => Set<Tutor>();
     public DbSet<Atendente> Atendentes => Set<Atendente>();
@@ -36,6 +43,8 @@ public class PetCareHubDbContext(DbContextOptions<PetCareHubDbContext> options) 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Primeiro o mapeamento padrão do Identity; as configurações do projeto (tabela "Usuarios", TPT, roles) o sobrescrevem.
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PetCareHubDbContext).Assembly);
 
         // Nada é excluído em cascata: o histórico clínico e financeiro deve ser preservado (RN15)

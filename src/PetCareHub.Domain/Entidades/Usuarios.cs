@@ -1,33 +1,33 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Identity;
 using PetCareHub.Domain.Validacao;
 
 namespace PetCareHub.Domain.Entidades;
 
-/// <summary>Base da herança (TPT). O administrador é um Usuario com Perfil = Administrador.</summary>
-public class Usuario
+/// <summary>
+/// Base da herança (TPT) e usuário do ASP.NET Core Identity. O administrador é um Usuario com Perfil = Administrador.
+/// Id, Email, UserName, PasswordHash, SecurityStamp e lockout vêm de <see cref="IdentityUser{TKey}"/>.
+/// Senha, e-mail e bloqueio só devem ser alterados pelo UserManager; as regras de domínio ficam nos métodos abaixo.
+/// </summary>
+public class Usuario : IdentityUser<int>
 {
     protected Usuario() { }
 
-    public Usuario(string nome, string email, string senhaHash, Perfil perfil)
+    public Usuario(string nome, string email, Perfil perfil)
     {
         DefinirNome(nome);
         DefinirEmail(email);
-        DefinirSenhaHash(senhaHash);
         Perfil = perfil;
         Ativo = true;
     }
-
-    public int Id { get; private set; }
 
     [Required, StringLength(120)]
     public string Nome { get; private set; } = null!;
 
     [Required, EmailAddress, StringLength(150)]
-    public string Email { get; private set; } = null!;
+    public override string? Email { get => base.Email; set => base.Email = value; }
 
-    [Required, StringLength(200)]
-    public string SenhaHash { get; private set; } = null!;
-
+    /// <summary>Perfil descritivo; a autorização usa a role de mesmo nome (AspNetRoles), atribuída na criação.</summary>
     public Perfil Perfil { get; private set; }
 
     public bool Ativo { get; private set; }
@@ -38,16 +38,12 @@ public class Usuario
         Nome = nome.Trim();
     }
 
+    /// <summary>O e-mail é também o nome de login (UserName).</summary>
     public void DefinirEmail(string email)
     {
         if (string.IsNullOrWhiteSpace(email)) throw new RegraNegocioException("E-mail é obrigatório.");
         Email = email.Trim().ToLowerInvariant();
-    }
-
-    public void DefinirSenhaHash(string senhaHash)
-    {
-        if (string.IsNullOrWhiteSpace(senhaHash)) throw new RegraNegocioException("Senha é obrigatória.");
-        SenhaHash = senhaHash;
+        UserName = Email;
     }
 
     /// <summary>RN15: usuários não são excluídos fisicamente.</summary>
@@ -62,8 +58,8 @@ public class Tutor : Usuario
 
     protected Tutor() { }
 
-    public Tutor(string nome, string email, string senhaHash, string cpf, string telefone)
-        : base(nome, email, senhaHash, Perfil.Tutor)
+    public Tutor(string nome, string email, string cpf, string telefone)
+        : base(nome, email, Perfil.Tutor)
     {
         if (!CpfAttribute.CpfValido(cpf)) throw new RegraNegocioException("CPF inválido.");
         Cpf = cpf;
@@ -93,8 +89,8 @@ public class Atendente : Usuario
 {
     protected Atendente() { }
 
-    public Atendente(string nome, string email, string senhaHash, string matricula)
-        : base(nome, email, senhaHash, Perfil.Atendente)
+    public Atendente(string nome, string email, string matricula)
+        : base(nome, email, Perfil.Atendente)
     {
         if (string.IsNullOrWhiteSpace(matricula)) throw new RegraNegocioException("Matrícula é obrigatória.");
         Matricula = matricula.Trim();
@@ -110,8 +106,8 @@ public class Veterinario : Usuario
 
     protected Veterinario() { }
 
-    public Veterinario(string nome, string email, string senhaHash, string crmv, string ufCrmv)
-        : base(nome, email, senhaHash, Perfil.Veterinario)
+    public Veterinario(string nome, string email, string crmv, string ufCrmv)
+        : base(nome, email, Perfil.Veterinario)
     {
         if (string.IsNullOrWhiteSpace(crmv)) throw new RegraNegocioException("CRMV é obrigatório.");
         if (ufCrmv is null || ufCrmv.Trim().Length != 2) throw new RegraNegocioException("UF do CRMV deve ter 2 letras.");

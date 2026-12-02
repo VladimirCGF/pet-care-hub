@@ -15,7 +15,7 @@ public static class Mapeamentos
         e.CorrigidoManualmente, e.CepConsultaId, e.CepConsulta?.Origem, e.CepConsulta?.ConsultadoEm);
 
     public static TutorDto ParaDto(this Tutor t) => new(
-        t.Id, t.Nome, t.Email, t.Cpf, t.Telefone, t.Ativo, t.Endereco?.ParaDto());
+        t.Id, t.Nome, t.Email!, t.Cpf, t.Telefone, t.Ativo, t.Endereco?.ParaDto());
 
     public static AgendamentoDto ParaDto(this Agendamento a) => new(
         a.Id, a.DataHora, a.DuracaoMin, a.Motivo, a.Status, a.AnimalId, a.Animal.Nome,

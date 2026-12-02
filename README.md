@@ -20,8 +20,8 @@ Sistema de gestão para clínica veterinária desenvolvido em **ASP.NET Core 10*
 ```text
 PetCareHub.sln
 ├── src/PetCareHub.Domain    → Entidades (20), enums, exceções tipadas e validação de CPF
-├── src/PetCareHub.Data      → DbContext, configurações Fluent API (TPT, 1:1, 1:N, N:N), migrations e seed idempotente
-├── src/PetCareHub.Api       → Controllers, Services, DTOs, JWT Bearer, ProblemDetails, Swagger e ViaCepClient
+├── src/PetCareHub.Data      → IdentityDbContext, configurações Fluent API (TPT, 1:1, 1:N, N:N), migrations e seed idempotente
+├── src/PetCareHub.Api       → Controllers, Services, DTOs, ASP.NET Core Identity + JWT Bearer, ProblemDetails, Swagger e ViaCepClient
 ├── src/PetCareHub.Web       → Front-end (HTML + Bootstrap 5 + JS) que consome a API via fetch
 ├── tests/PetCareHub.Tests   → Testes unitários (xUnit) das regras de negócio do domínio
 └── scripts/teste-aceite.ps1 → Script de validação automatizada do roteiro de aceite via API
@@ -69,6 +69,19 @@ dotnet run --project src\PetCareHub.Api
 # Terminal 2 — Front-end Web
 dotnet run --project src\PetCareHub.Web
 ```
+
+> **Bancos criados antes da migração para o Identity:** a migration `20261202183000_MigraParaIdentity` é aplicada automaticamente (ou pelo `dotnet ef database update` acima). Ela renomeia `SenhaHash` para `PasswordHash` (as senhas existentes continuam válidas), cria as tabelas `AspNet*` e vincula cada usuário à role do seu perfil.
+
+---
+
+## Autenticação e Autorização (ASP.NET Core Identity + JWT)
+
+- **Usuários:** `Usuario` herda de `IdentityUser<int>` (tabela `Usuarios`, herança TPT para `Tutores`, `Atendentes` e `Veterinarios`). Senhas, e-mail único e bloqueio são gerenciados pelo `UserManager<Usuario>`.
+- **Perfis:** cada perfil é uma role do Identity (`AspNetRoles`: `Administrador`, `Atendente`, `Veterinario`, `Tutor`), atribuída na criação do usuário (`UsuarioService`, na mesma transação). As políticas (`Admin`, `Equipe`, `Agendadores`...) usam essas roles.
+- **Login:** `POST /api/auth/login` valida a senha com `SignInManager.CheckPasswordSignInAsync` e devolve um **JWT** (não há cookie). O token traz as roles do usuário.
+- **Política de senha:** mínimo de 6 caracteres (mesma regra das telas).
+- **Bloqueio:** após 5 senhas erradas seguidas, a conta fica bloqueada por 5 minutos (HTTP `423`). Usuário inativado (RN15) recebe `401`.
+- **Erros do Identity:** e-mail repetido → `409`; senha fora da política → `400` (mensagens em português).
 
 ---
 

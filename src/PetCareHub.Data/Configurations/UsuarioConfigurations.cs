@@ -1,19 +1,46 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PetCareHub.Domain;
 using PetCareHub.Domain.Entidades;
 
 namespace PetCareHub.Data.Configurations;
 
-// Herança table-per-type: Usuarios (base) + Tutores, Atendentes, Veterinarios.
+// Herança table-per-type: Usuarios (base, usuário do Identity) + Tutores, Atendentes, Veterinarios.
 public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
 {
     public void Configure(EntityTypeBuilder<Usuario> b)
     {
         b.ToTable("Usuarios");
         b.UseTptMappingStrategy();
+        b.Property(u => u.Email).HasMaxLength(150).IsRequired();
+        b.Property(u => u.NormalizedEmail).HasMaxLength(150);
+        b.Property(u => u.UserName).HasMaxLength(150);
+        b.Property(u => u.NormalizedUserName).HasMaxLength(150);
         b.HasIndex(u => u.Email).IsUnique();
         b.Property(u => u.Perfil).HasConversion<string>().HasMaxLength(20);
     }
+}
+
+/// <summary>Uma role por perfil, com Ids e ConcurrencyStamp fixos (a migration MigraParaIdentity depende deles).</summary>
+public class RoleConfiguration : IEntityTypeConfiguration<IdentityRole<int>>
+{
+    public void Configure(EntityTypeBuilder<IdentityRole<int>> b)
+    {
+        b.HasData(
+            Role(1, Perfil.Administrador),
+            Role(2, Perfil.Atendente),
+            Role(3, Perfil.Veterinario),
+            Role(4, Perfil.Tutor));
+    }
+
+    private static IdentityRole<int> Role(int id, Perfil perfil) => new()
+    {
+        Id = id,
+        Name = perfil.ToString(),
+        NormalizedName = perfil.ToString().ToUpperInvariant(),
+        ConcurrencyStamp = $"perfil-{id}"
+    };
 }
 
 public class TutorConfiguration : IEntityTypeConfiguration<Tutor>

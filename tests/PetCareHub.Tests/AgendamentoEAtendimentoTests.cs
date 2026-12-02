@@ -9,11 +9,11 @@ public class AgendamentoEAtendimentoTests
 
     private static (Animal animal, Veterinario vet, Tutor tutor) CriarCenarioBase()
     {
-        var tutor = new Tutor("Maria Souza", "tutor@petcare.demo", "hash", "52998224725", "11999990000");
+        var tutor = new Tutor("Maria Souza", "tutor@petcare.demo", "52998224725", "11999990000");
         var cao = new Especie("Cão");
         var raca = cao.AdicionarRaca("Labrador");
         var animal = new Animal(tutor, raca, raca.EspecieId, "Thor", new DateOnly(2021, 3, 10), 30m, new DateOnly(2026, 12, 1));
-        var vet = new Veterinario("Dra. Ana Lima", "vet@petcare.demo", "hash", "00001", "SP");
+        var vet = new Veterinario("Dra. Ana Lima", "vet@petcare.demo", "00001", "SP");
         return (animal, vet, tutor);
     }
 

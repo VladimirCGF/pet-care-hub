@@ -18,6 +18,7 @@ public class TratadorExcecoes(IProblemDetailsService problemDetails, ILogger<Tra
         {
             EntradaInvalidaException e => (400, "Entrada inválida", e.Message, e.Regra),
             Services.CredenciaisInvalidasException e => (401, "Não autenticado", e.Message, null),
+            Services.ContaBloqueadaException e => (423, "Conta bloqueada", e.Message, null),
             AcessoNegadoException e => (403, "Acesso negado", e.Message, e.Regra),
             NaoEncontradoException e => (404, "Não encontrado", e.Message, e.Regra),
             ConflitoException e => (409, "Conflito", e.Message, e.Regra),

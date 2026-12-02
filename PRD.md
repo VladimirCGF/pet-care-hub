@@ -3,7 +3,7 @@
 **Disciplina:** Tópicos em Programação III — 2026.2  
 **Cenário:** 02 — PetCare Hub (Clínica Veterinária)  
 **Base da análise:** `Avaliacao_Final_Topicos_III_2026_2.pdf`, `PetCareHub_Escopo.md`, `README.md` e código-fonte da solução `PetCareHub.sln`  
-**Atualizado em:** 01/12/2026 (pós-implementação do front-end completo e `README.md`)
+**Atualizado em:** 02/12/2026 (pós-implementação do front-end completo, `README.md`, `.gitignore` e `tests/PetCareHub.Tests`)
 
 ---
 
@@ -19,8 +19,8 @@ O **PetCare Hub** é uma aplicação web com API REST própria em **ASP.NET Core
 | **Persistência e Seed** (`PetCareHub.Data`) | Concluído | **100%** | `DbContext`, fluent configurations, tokens de concorrência (`rowversion`), migration inicial e seed idempotente. |
 | **API REST e ViaCEP** (`PetCareHub.Api`) | Concluído | **98%** | Todos os endpoints públicos, autenticados e administrativos documentados no Swagger + integração ViaCEP + `ProblemDetails`. |
 | **Front-end Web** (`PetCareHub.Web`) | Concluído (código) | **95%** | Todas as **11 telas** implementadas e validadas sintaticamente (`node --check`). Pendente apenas validação funcional ao vivo no navegador (375 px e 1280 px) com API + SQL Server. |
-| **Testes e Validação E2E** (`tests/`, `scripts/`) | Parcial | **80%** | Suíte unitária `tests/PetCareHub.Tests` (`xUnit`) implementada para regras de domínio + `scripts/teste-aceite.ps1` pronto. Falta executar API + SQL Server localmente para rodar `teste-aceite.ps1`, fluxo manual pela UI e queries SQL. |
-| **Documentação, Git e Entrega** | Parcial | **70%** | Repositório Git inicializado e conectado a `origin/main`, `.gitignore` e `README.md` prontos. Pendente: acesso ao professor (`jhoseju@gmail.com`), seção de autoria no `README.md` e campos `[PREENCHER]` de `PetCareHub_Escopo.md`. |
+| **Testes e Validação E2E** (`tests/`, `scripts/`) | Bloqueado no ambiente atual | **80%** | `tests/PetCareHub.Tests` compilando + `scripts/teste-aceite.ps1` pronto + `User Secrets` e `MSSQLSERVER` ativos. Execução de `PetCareHub.Api.exe` e `PetCareHub.Tests.dll` nesta pasta (`OneDrive`) bloqueada por política de Controle de Aplicativo do Windows (`0x800711C7`). |
+| **Documentação, Git e Entrega** | Parcial | **75%** | Repositório Git conectado a `origin/main`, `.gitignore` e `README.md` prontos. Pendente: acesso ao professor (`jhoseju@gmail.com`), seção de autoria no `README.md` e campos `[PREENCHER]` de `PetCareHub_Escopo.md`. |
 
 > **Status frente à regra de nota máxima (3,5/10,0):** Os bloqueadores de código que impediam os passos 7 a 13 pela interface (`atendimento.html`, `historico.html`, `financeiro.html`) foram **resolvidos**. Agora, o foco crítico para garantir a nota plena é **configurar os User Secrets e SQL Server locais, executar e validar o fluxo completo de ponta a ponta** e finalizar a entrega no Git com a autoria da dupla.
 
@@ -29,11 +29,12 @@ O **PetCare Hub** é uma aplicação web com API REST própria em **ASP.NET Core
 ## 2. O que Já Foi Feito
 
 ### 2.1 Arquitetura e Build da Solução
-- Solução `PetCareHub.sln` estruturada em **4 projetos reais** (.NET `net10.0`, compilando no SDK `10.0.401` com **0 erros e 0 avisos**):
+- Solução `PetCareHub.sln` estruturada em **5 projetos reais** (.NET `net10.0`, compilando no SDK `10.0.401` com **0 erros e 0 avisos**):
   - `src/PetCareHub.Domain` — Entidades, enums, exceções de domínio e validação customizada.
   - `src/PetCareHub.Data` — `PetCareHubDbContext`, configurações EF Core, migrations e seed.
-  - `src/PetCareHub.Api` — Controllers, Services, DTOs/Mapeamentos, Infraestrutura (JWT, políticas, `TratadorExcecoes`), integração ViaCEP e Swagger.
+  - `src/PetCareHub.Api` — Controllers, Services, DTOs/Mapeamentos, Infraestrutura (Identity, JWT, políticas, `TratadorExcecoes`), integração ViaCEP e Swagger.
   - `src/PetCareHub.Web` — Aplicação web estática (HTML5 + Bootstrap 5.3.3 + Bootstrap Icons + Vanilla JS) servida via ASP.NET Core com `/config.js` dinâmico.
+  - `tests/PetCareHub.Tests` — Projeto de testes unitários `xUnit` cobrindo regras de negócio do domínio (`ValidacaoEAnimalTests`, `AgendamentoEAtendimentoTests`, `VacinaEFinanceiroTests`).
 
 ### 2.2 Modelo de Dados e Domínio (`PetCareHub.Domain` e `PetCareHub.Data`)
 - **20 entidades implementadas** (superando o mínimo de 17):
@@ -53,7 +54,8 @@ O **PetCare Hub** é uma aplicação web com API REST própria em **ASP.NET Core
 
 ### 2.3 API Própria, Segurança e ViaCEP (`PetCareHub.Api`)
 - **Autenticação e Autorização:**
-  - JWT Bearer (`TokenService`) com claims de `Id`, `Nome`, `Email` e `Perfil`.
+  - **ASP.NET Core Identity** (`AddIdentityCore`): `Usuario : IdentityUser<int>` mantendo a herança TPT, `UserManager`/`SignInManager`, roles em `AspNetRoles` (uma por perfil), lockout após 5 tentativas (HTTP 423) e migration `MigraParaIdentity` que preserva as senhas existentes.
+  - JWT Bearer (`TokenService`) com claims de `Id`, `Nome`, `Email` e as roles do Identity (contrato de `POST /api/auth/login` inalterado).
   - 6 políticas em `Politicas`: `Admin`, `Equipe` (Atendente/Admin), `Veterinario`, `Agendadores` (Tutor/Atendente/Admin), `LeituraFinanceira` e `LeituraClinica`.
   - Segredos (`ConnectionStrings:PetCareHub` e `Jwt:Key`) mantidos fora do Git, com `UserSecretsId` configurado e modelo em `appsettings.Example.json`.
 - **Tratamento global de erros (`TratadorExcecoes`):**
@@ -111,9 +113,11 @@ O **PetCare Hub** é uma aplicação web com API REST própria em **ASP.NET Core
   10. `financeiro.html` — Filtros por status e tutor, detalhamento de itens e pagamentos e registro de pagamento parcial ou quitação (passo 13 do roteiro de aceite).
   11. `admin.html` — Abas administrativas para procedimentos, vacinas, espécies/raças, especialidades e usuários (criar, editar, inativar/reativar).
 
-### 2.6 Scripts e Documentação
+### 2.6 Scripts, Testes e Documentação
+- `tests/PetCareHub.Tests`: suíte `xUnit` criada para regras puras de domínio (RN01, RN03, RN05–RN15 e `CpfAttribute`), compilando sem erros.
 - `scripts/teste-aceite.ps1`: automatiza todos os 13 passos da seção 6.2 e os cenários de falha da seção 6.4 diretamente contra os endpoints da API.
-- `README.md`: criado na raiz com versão do SDK (`10.0.401`), configuração de SQL Server e User Secrets, comandos de build/migrations/execução, URLs, credenciais de demonstração, roteiro de aceite, exemplos de requisição pública/autenticada e observações do ViaCEP.
+- `README.md`: criado na raiz com versão do SDK (`10.0.401`), estrutura da solução, configuração de SQL Server e User Secrets, comandos de build/testes/migrations/execução, URLs, credenciais de demonstração, roteiro de aceite, exemplos de requisição pública/autenticada e observações do ViaCEP.
+- `.gitignore`: configurado na raiz para artefatos .NET, IDEs, segredos locais e logs.
 - `PetCareHub_Escopo.md`: decisão de tecnologia do front-end registrada na Seção 15 (item 6).
 
 ---
@@ -124,11 +128,15 @@ O **PetCare Hub** é uma aplicação web com API REST própria em **ASP.NET Core
 
 Como o ambiente local do usuário (User Secrets em `AppData`, SQL Server e rede externa ao ViaCEP) fica fora do sandbox de execução automática, as etapas abaixo ainda precisam ser executadas e confirmadas:
 
-1. **Configurar segredos e SQL Server local:**
-   - Configurar `ConnectionStrings:PetCareHub` e `Jwt:Key` via `dotnet user-secrets` em `src/PetCareHub.Api`.
-   - Iniciar a API e confirmar a criação/migração do banco no SQL Server e a idempotência do `DbSeeder`.
-2. **Executar o teste automatizado da API:**
-   - Rodar `powershell -ExecutionPolicy Bypass -File scripts\teste-aceite.ps1` com a API em execução e confirmar `0` falhas nas seções 6.2 e 6.4.
+1. **Segredos e SQL Server local (já verificados):**
+   - `ConnectionStrings:PetCareHub` e `Jwt:Key` já estão configurados via `dotnet user-secrets` em `src/PetCareHub.Api`.
+   - O serviço `MSSQLSERVER` está em execução (`Running`).
+2. **Desbloquear execução e rodar testes/aplicação:**
+   - A execução de `PetCareHub.Api.exe` e `PetCareHub.Tests.dll` na pasta atual (`OneDrive`) foi bloqueada pela política de Controle de Aplicativo do Windows (*"Uma política de Controle de Aplicativo bloqueou este arquivo"* / `0x800711C7`).
+   - Clonar/executar em uma pasta local liberada (ex.: `C:\dev\petcarehub`) ou liberar a política no Windows para rodar:
+     - `dotnet test PetCareHub.sln --no-build`
+     - `dotnet run --project src\PetCareHub.Api` + `dotnet run --project src\PetCareHub.Web`
+     - `powershell -ExecutionPolicy Bypass -File scripts\teste-aceite.ps1`
 3. **Executar o roteiro de aceite manualmente pela interface Web (`http://localhost:5294`):**
    - Percorrer os 13 passos da seção 6.2 no navegador (especialmente as novas telas `atendimento.html`, `historico.html`, `financeiro.html`, `admin.html` e `tutores.html`).
    - Testar os casos de erro tratados pela UI (RN01, RN04, RN07, RN09, RN11, RN13, ViaCEP 400/404/incompleto/503).
@@ -140,9 +148,8 @@ Como o ambiente local do usuário (User Secrets em `AppData`, SQL Server e rede 
 ### 3.2 Prioridade P0/P1 — Git, Autoria e Fechamento Acadêmico
 
 1. **Repositório Git e controle de versão:**
-   - Enviar alterações locais pendentes (`.gitignore`, `tests/PetCareHub.Tests`, `PetCareHub.sln`, `README.md`, `PRD.md`) para `origin/main`.
-   - Conceder acesso ao professor (`jhoseju@gmail.com`) no GitHub.
-   - Registrar commits identificáveis por integrante (incluindo `Co-authored-by:` em programação em par).
+   - Conceder acesso ao professor (`jhoseju@gmail.com`) no GitHub (`https://github.com/VladimirCGF/pet-care-hub`).
+   - Registrar commits identificáveis por integrante (incluindo `Co-authored-by:` em programação em par) e enviar as atualizações finais para `origin/main`.
 2. **Preencher metadados pendentes:**
    - Preencher os campos `[PREENCHER]` em `PetCareHub_Escopo.md` (Seção 1: URL do repositório, confirmação de acesso, nomes/perfis Git e hash do commit final; Seção 13: tabela de autoria e commits/PRs; Seção 14: checklist dos marcos).
    - Adicionar a seção de autoria por integrante com commits/PRs ao `README.md`.
@@ -155,6 +162,6 @@ Como o ambiente local do usuário (User Secrets em `AppData`, SQL Server e rede 
 
 ## 4. Próximos Passos Imediatos
 
-1. Configurar `user-secrets` em `src/PetCareHub.Api`, subir API + Web e executar `scripts\teste-aceite.ps1`.
+1. Configurar `user-secrets` em `src/PetCareHub.Api`, subir API + Web e executar `scripts\teste-aceite.ps1` (além de `dotnet test` em pasta liberada pelo Controle de Aplicativo).
 2. Validar manualmente os 13 passos na interface Web (375 px e 1280 px) e rodar as 4 consultas SQL da seção 6.3.
-3. Configurar Git (`.gitignore`, commits com autoria dos integrantes, acesso a `jhoseju@gmail.com`) e preencher os campos `[PREENCHER]` em `PetCareHub_Escopo.md` e a autoria no `README.md`.
+3. Conceder acesso a `jhoseju@gmail.com`, preencher os campos `[PREENCHER]` em `PetCareHub_Escopo.md`, adicionar a autoria no `README.md` e enviar o commit final (com esta atualização do `PRD.md`).

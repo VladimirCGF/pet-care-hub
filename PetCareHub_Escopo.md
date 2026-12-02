@@ -11,7 +11,7 @@
 | Item | Informação |
 |---|---|
 | Cenário escolhido | 02 — PetCare Hub (mínimo de 17 entidades de domínio) |
-| Repositório Git | **[PREENCHER URL]** |
+| Repositório Git | https://github.com/VladimirCGF/pet-care-hub |
 | Acesso do professor | jhoseju@gmail.com (concedido: **[ ] sim**) |
 | Commit final avaliado | **[PREENCHER hash no Marco 3]** |
 
@@ -350,12 +350,19 @@ erDiagram
     TUTOR ||--o{ LANCAMENTO_FINANCEIRO : "1:N"
     LANCAMENTO_FINANCEIRO ||--|{ ITEM_LANCAMENTO : "1:N"
     LANCAMENTO_FINANCEIRO ||--o{ PAGAMENTO : "1:N"
+    USUARIO ||--o{ ASPNET_USER_ROLES : "N:N (Identity)"
+    ASPNET_ROLES ||--o{ ASPNET_USER_ROLES : "N:N (Identity)"
 
     USUARIO {
         int Id PK
         string Nome
         string Email UK
-        string SenhaHash
+        string NormalizedEmail
+        string UserName UK
+        string PasswordHash
+        string SecurityStamp
+        int AccessFailedCount
+        datetimeoffset LockoutEnd
         string Perfil
         bool Ativo
     }
@@ -507,7 +514,7 @@ erDiagram
 
 ### 8.4 Herança, encapsulamento e validações
 
-**Herança:** `Usuario` → `Tutor`, `Atendente`, `Veterinario` (sugestão: *table-per-type* no EF Core). O administrador é um `Usuario` com perfil `Administrador`.
+**Herança:** `Usuario` → `Tutor`, `Atendente`, `Veterinario` (*table-per-type* no EF Core). `Usuario` herda de `IdentityUser<int>` (ASP.NET Core Identity), então a cadeia é `IdentityUser<int>` → `Usuario` → `Tutor`/`Atendente`/`Veterinario`. O administrador é um `Usuario` com perfil `Administrador`. Cada perfil também é uma role do Identity (`AspNetRoles`/`AspNetUserRoles`); essas tabelas são de infraestrutura e não entram na contagem das 20 entidades de domínio. Senha, e-mail e bloqueio são alterados só pelo `UserManager`; as regras do usuário (`DefinirNome`, `Inativar`, `Reativar`) continuam encapsuladas.
 
 **Encapsulamento:** propriedades com `private set`, construtores que garantem o estado válido e coleções expostas como `IReadOnlyCollection`. As regras ficam em métodos de domínio:
 

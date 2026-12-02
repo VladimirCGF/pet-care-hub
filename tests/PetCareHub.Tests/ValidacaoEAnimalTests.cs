@@ -7,7 +7,7 @@ namespace PetCareHub.Tests;
 public class ValidacaoEAnimalTests
 {
     private static Tutor CriarTutorDemo() =>
-        new("Maria Souza", "tutor@petcare.demo", "hash", "52998224725", "11999990000");
+        new("Maria Souza", "tutor@petcare.demo", "52998224725", "11999990000");
 
     [Theory]
     [InlineData("52998224725", true)]

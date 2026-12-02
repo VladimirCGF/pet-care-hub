@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetCareHub.Api.Dtos;
 using PetCareHub.Api.Infra;
@@ -9,7 +8,7 @@ using PetCareHub.Domain.Entidades;
 namespace PetCareHub.Api.Services;
 
 /// <summary>Catálogos públicos e gestão administrativa (catálogos e usuários).</summary>
-public class CatalogoService(PetCareHubDbContext db, IPasswordHasher<Usuario> hasher, UsuarioAtual atual)
+public class CatalogoService(PetCareHubDbContext db, UsuarioService usuarios, UsuarioAtual atual)
 {
     // ---------- Leitura pública ----------
 
@@ -129,21 +128,17 @@ public class CatalogoService(PetCareHubDbContext db, IPasswordHasher<Usuario> ha
 
     public async Task<UsuarioDto> CriarUsuarioAsync(CriarUsuarioDto dto, CancellationToken ct)
     {
-        var email = dto.Email.Trim().ToLowerInvariant();
-        if (await db.Usuarios.AnyAsync(u => u.Email == email, ct))
-            throw new ConflitoException("Já existe um usuário com este e-mail.");
-
+        // E-mail duplicado e política de senha são verificados pelo Identity (409 / 400).
         Usuario usuario = dto.Perfil switch
         {
-            Perfil.Atendente => new Atendente(dto.Nome, email, "pendente",
+            Perfil.Atendente => new Atendente(dto.Nome, dto.Email,
                 dto.Matricula ?? throw new EntradaInvalidaException("Matrícula é obrigatória para atendentes.")),
-            Perfil.Veterinario => new Veterinario(dto.Nome, email, "pendente",
+            Perfil.Veterinario => new Veterinario(dto.Nome, dto.Email,
                 dto.Crmv ?? throw new EntradaInvalidaException("CRMV é obrigatório para veterinários."),
                 dto.UfCrmv ?? throw new EntradaInvalidaException("UF do CRMV é obrigatória.")),
-            Perfil.Administrador => new Usuario(dto.Nome, email, "pendente", Perfil.Administrador),
+            Perfil.Administrador => new Usuario(dto.Nome, dto.Email, Perfil.Administrador),
             _ => throw new EntradaInvalidaException("Tutores são cadastrados em /api/tutores.")
         };
-        usuario.DefinirSenhaHash(hasher.HashPassword(usuario, dto.Senha));
 
         if (usuario is Veterinario vet && dto.EspecialidadeIds.Count > 0)
         {
@@ -151,8 +146,7 @@ public class CatalogoService(PetCareHubDbContext db, IPasswordHasher<Usuario> ha
             foreach (var e in especialidades) vet.AdicionarEspecialidade(e);
         }
 
-        db.Usuarios.Add(usuario);
-        await db.SaveChangesAsync(ct);
+        await usuarios.CriarAsync(usuario, dto.Senha, ct);
         return ParaDto(usuario);
     }
 
@@ -161,11 +155,10 @@ public class CatalogoService(PetCareHubDbContext db, IPasswordHasher<Usuario> ha
     {
         if (id == atual.Id && !ativo) throw new RegraNegocioException("Você não pode inativar o próprio usuário.");
         var u = await db.Usuarios.FindAsync([id], ct) ?? throw new NaoEncontradoException("Usuário não encontrado.");
-        if (ativo) u.Reativar(); else u.Inativar();
-        await db.SaveChangesAsync(ct);
+        await usuarios.DefinirAtivoAsync(u, ativo);
     }
 
-    private static UsuarioDto ParaDto(Usuario u) => new(u.Id, u.Nome, u.Email, u.Perfil, u.Ativo, u switch
+    private static UsuarioDto ParaDto(Usuario u) => new(u.Id, u.Nome, u.Email!, u.Perfil, u.Ativo, u switch
     {
         Tutor t => $"CPF {t.Cpf}",
         Atendente a => $"Matrícula {a.Matricula}",

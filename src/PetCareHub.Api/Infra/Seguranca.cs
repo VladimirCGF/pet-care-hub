@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using PetCareHub.Domain;
@@ -46,20 +47,21 @@ public class UsuarioAtual(IHttpContextAccessor accessor)
     public bool EhEquipe => Perfil is Perfil.Atendente or Perfil.Administrador;
 }
 
-public class TokenService(IOptions<JwtOptions> opcoes, TimeProvider tempo)
+/// <summary>Emite o JWT da API. As roles vêm do ASP.NET Core Identity (AspNetUserRoles).</summary>
+public class TokenService(IOptions<JwtOptions> opcoes, TimeProvider tempo, UserManager<Usuario> usuarios)
 {
-    public (string Token, DateTime ExpiraEm) Gerar(Usuario usuario)
+    public async Task<(string Token, DateTime ExpiraEm)> GerarAsync(Usuario usuario)
     {
         var o = opcoes.Value;
         var expira = tempo.GetUtcNow().UtcDateTime.AddMinutes(o.ExpiracaoMinutos);
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
-            new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-            new Claim(ClaimTypes.Name, usuario.Nome),
-            new Claim(ClaimTypes.Email, usuario.Email),
-            new Claim(ClaimTypes.Role, usuario.Perfil.ToString())
+            new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
+            new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
+            new(ClaimTypes.Name, usuario.Nome),
+            new(ClaimTypes.Email, usuario.Email!)
         };
+        claims.AddRange((await usuarios.GetRolesAsync(usuario)).Select(r => new Claim(ClaimTypes.Role, r)));
         var credenciais = new SigningCredentials(ChaveDe(o), SecurityAlgorithms.HmacSha256);
         var jwt = new JwtSecurityToken(o.Issuer, o.Audience, claims, expires: expira, signingCredentials: credenciais);
         return (new JwtSecurityTokenHandler().WriteToken(jwt), expira);

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetCareHub.Domain.Entidades;
 
@@ -12,7 +13,7 @@ public static class DbSeeder
 {
     public const string SenhaDemo = "Demo@123";
 
-    public static async Task SeedAsync(PetCareHubDbContext db, Func<string, string> hashSenha, CancellationToken ct = default)
+    public static async Task SeedAsync(PetCareHubDbContext db, UserManager<Usuario> usuarios, CancellationToken ct = default)
     {
         // ---------- Catálogos ----------
         var cao = await EspecieAsync(db, "Cão", ["Labrador", "SRD"], ct);
@@ -29,33 +30,30 @@ public static class DbSeeder
         await VacinaAsync(db, gato, "V4", 3, 21, 365, 95.00m, ct);
         await db.SaveChangesAsync(ct);
 
-        // ---------- Usuários ----------
-        var hash = hashSenha(SenhaDemo);
-
+        // ---------- Usuários (via UserManager do Identity: hash, normalização e role) ----------
         if (!await db.Usuarios.AnyAsync(u => u.Email == "admin@petcare.demo", ct))
-            db.Usuarios.Add(new Usuario("Administrador Demo", "admin@petcare.demo", hash, Domain.Perfil.Administrador));
+            await CriarUsuarioAsync(usuarios, new Usuario("Administrador Demo", "admin@petcare.demo", Domain.Perfil.Administrador));
 
         if (!await db.Usuarios.AnyAsync(u => u.Email == "atendente@petcare.demo", ct))
-            db.Atendentes.Add(new Atendente("Carlos Recepção", "atendente@petcare.demo", hash, "ATD-0001"));
+            await CriarUsuarioAsync(usuarios, new Atendente("Carlos Recepção", "atendente@petcare.demo", "ATD-0001"));
 
         if (!await db.Veterinarios.AnyAsync(v => v.Crmv == "00001" && v.UfCrmv == "SP", ct)
             && !await db.Usuarios.AnyAsync(u => u.Email == "vet@petcare.demo", ct))
         {
-            var ana = new Veterinario("Dra. Ana Lima", "vet@petcare.demo", hash, "00001", "SP");
+            var ana = new Veterinario("Dra. Ana Lima", "vet@petcare.demo", "00001", "SP");
             ana.AdicionarEspecialidade(clinicaGeral);
-            db.Veterinarios.Add(ana);
+            await CriarUsuarioAsync(usuarios, ana);
         }
 
         const string cpfMaria = "52998224725"; // fictício, com dígitos verificadores válidos
         var maria = await db.Tutores.Include(t => t.Endereco).FirstOrDefaultAsync(t => t.Cpf == cpfMaria, ct);
         if (maria is null && !await db.Usuarios.AnyAsync(u => u.Email == "tutor@petcare.demo", ct))
         {
-            maria = new Tutor("Maria Souza", "tutor@petcare.demo", hash, cpfMaria, "11999990000");
+            maria = new Tutor("Maria Souza", "tutor@petcare.demo", cpfMaria, "11999990000");
             maria.DefinirEndereco(new Endereco("01001000", "Praça da Sé", "100", "Sala 1", "Sé",
                 "São Paulo", "SP", "3550308", cepConsultaId: null, corrigidoManualmente: false));
-            db.Tutores.Add(maria);
+            await CriarUsuarioAsync(usuarios, maria);
         }
-        await db.SaveChangesAsync(ct);
 
         // ---------- Animal ----------
         if (maria is not null && !await db.Animais.AnyAsync(a => a.TutorId == maria.Id && a.Nome == "Thor", ct))
@@ -66,6 +64,18 @@ public static class DbSeeder
             await db.SaveChangesAsync(ct);
         }
     }
+
+    /// <summary>Cria o usuário com a senha demo e a role do seu perfil (roles vêm do HasData em RoleConfiguration).</summary>
+    private static async Task CriarUsuarioAsync(UserManager<Usuario> usuarios, Usuario usuario)
+    {
+        var criado = await usuarios.CreateAsync(usuario, SenhaDemo);
+        if (!criado.Succeeded) throw new InvalidOperationException($"Seed de {usuario.Email}: {Erros(criado)}");
+
+        var role = await usuarios.AddToRoleAsync(usuario, usuario.Perfil.ToString());
+        if (!role.Succeeded) throw new InvalidOperationException($"Seed de {usuario.Email}: {Erros(role)}");
+    }
+
+    private static string Erros(IdentityResult r) => string.Join("; ", r.Errors.Select(e => e.Description));
 
     private static async Task<Especie> EspecieAsync(PetCareHubDbContext db, string nome, string[] racas, CancellationToken ct)
     {

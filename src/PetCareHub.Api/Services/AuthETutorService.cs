@@ -8,42 +8,43 @@ using PetCareHub.Domain.Entidades;
 
 namespace PetCareHub.Api.Services;
 
-public class AuthService(PetCareHubDbContext db, IPasswordHasher<Usuario> hasher, TokenService tokens)
+public class AuthService(UserManager<Usuario> usuarios, SignInManager<Usuario> signIn, TokenService tokens)
 {
     public async Task<LoginRespostaDto> LoginAsync(LoginDto dto, CancellationToken ct)
     {
-        var email = dto.Email.Trim().ToLowerInvariant();
-        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email, ct);
+        var usuario = await usuarios.FindByEmailAsync(dto.Email.Trim());
+        if (usuario is null || !usuario.Ativo) throw new CredenciaisInvalidasException();
 
-        if (usuario is null || !usuario.Ativo
-            || hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, dto.Senha) == PasswordVerificationResult.Failed)
-            throw new CredenciaisInvalidasException();
+        // Só valida a senha (não cria cookie): conta falhas, aplica lockout e refaz o hash se necessário.
+        var resultado = await signIn.CheckPasswordSignInAsync(usuario, dto.Senha, lockoutOnFailure: true);
+        if (resultado.IsLockedOut) throw new ContaBloqueadaException();
+        if (!resultado.Succeeded) throw new CredenciaisInvalidasException();
 
-        var (token, expira) = tokens.Gerar(usuario);
-        return new LoginRespostaDto(token, expira, new UsuarioResumoDto(usuario.Id, usuario.Nome, usuario.Email, usuario.Perfil));
+        var (token, expira) = await tokens.GerarAsync(usuario);
+        return new LoginRespostaDto(token, expira, new UsuarioResumoDto(usuario.Id, usuario.Nome, usuario.Email!, usuario.Perfil));
     }
 }
 
 /// <summary>Login inválido → 401 (tratado no controller).</summary>
 public class CredenciaisInvalidasException() : Exception("E-mail ou senha inválidos.");
 
-public class TutorService(PetCareHubDbContext db, IPasswordHasher<Usuario> hasher, EnderecoService enderecos, UsuarioAtual atual)
+/// <summary>Conta bloqueada temporariamente após tentativas inválidas (lockout do Identity) → 423.</summary>
+public class ContaBloqueadaException()
+    : Exception("Conta bloqueada temporariamente por excesso de tentativas. Tente novamente em alguns minutos.");
+
+public class TutorService(PetCareHubDbContext db, UsuarioService usuarios, EnderecoService enderecos, UsuarioAtual atual)
 {
     /// <summary>Usado tanto no autocadastro (visitante) quanto no cadastro de balcão (atendente/admin).</summary>
     public async Task<TutorDto> CriarAsync(CriarTutorDto dto, CancellationToken ct)
     {
-        var email = dto.Email.Trim().ToLowerInvariant();
-        if (await db.Usuarios.AnyAsync(u => u.Email == email, ct))
-            throw new ConflitoException("Já existe um usuário com este e-mail.");
+        // E-mail duplicado é verificado pelo Identity (RequireUniqueEmail) → 409.
         if (await db.Tutores.AnyAsync(t => t.Cpf == dto.Cpf, ct))
             throw new ConflitoException("Já existe um tutor com este CPF.");
 
-        var tutor = new Tutor(dto.Nome, email, "pendente", dto.Cpf, dto.Telefone);
-        tutor.DefinirSenhaHash(hasher.HashPassword(tutor, dto.Senha));
+        var tutor = new Tutor(dto.Nome, dto.Email, dto.Cpf, dto.Telefone);
         tutor.DefinirEndereco(await enderecos.MontarAsync(dto.Endereco, null, ct));
 
-        db.Tutores.Add(tutor);
-        await db.SaveChangesAsync(ct);
+        await usuarios.CriarAsync(tutor, dto.Senha, ct); // tutor + endereço + role Tutor na mesma transação
         return (await CarregarAsync(tutor.Id, ct)).ParaDto();
     }
 
@@ -53,7 +54,7 @@ public class TutorService(PetCareHubDbContext db, IPasswordHasher<Usuario> hashe
         if (!string.IsNullOrWhiteSpace(busca))
         {
             var b = busca.Trim();
-            q = q.Where(t => t.Nome.Contains(b) || t.Cpf.Contains(b) || t.Email.Contains(b));
+            q = q.Where(t => t.Nome.Contains(b) || t.Cpf.Contains(b) || t.Email!.Contains(b));
         }
         var lista = await q.OrderBy(t => t.Nome).Take(200).ToListAsync(ct);
         return lista.Select(t => t.ParaDto()).ToList();
