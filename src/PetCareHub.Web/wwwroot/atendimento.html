@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atendimento · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="page-title"><i class="bi bi-clipboard2-pulse text-primary me-1"></i><span id="titulo">Atendimento</span></h1>
+      <p class="page-sub mb-0" id="sub">Registro clínico, procedimentos e vacinação.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2" id="atalhosTopo">
+      <a class="btn btn-outline-secondary" href="agenda.html"><i class="bi bi-arrow-left me-1"></i>Voltar à agenda</a>
+    </div>
+  </div>
+
+  <div id="estado"></div>
+  <div id="msgTopo" class="mb-3"></div>
+
+  <div id="conteudoAtendimento" class="d-none">
+    <!-- Resumo do paciente -->
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h2 class="h5 mb-0" id="nomeAnimal"></h2>
+            <span class="badge text-bg-light border" id="especieAnimal"></span>
+            <span id="badgeStatus"></span>
+          </div>
+          <div class="small text-body-secondary" id="dadosCabecalho"></div>
+        </div>
+        <div class="text-md-end">
+          <div class="small text-body-secondary">Total dos itens</div>
+          <div class="fs-5 fw-bold text-primary" id="totalParcial">R$ 0,00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultado da conclusão / lançamento financeiro -->
+    <div id="cardConcluido" class="alert alert-success d-none mb-3"></div>
+
+    <div class="row g-3">
+      <!-- Anamnese e diagnóstico -->
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header"><i class="bi bi-journal-medical me-1"></i>Anamnese e diagnóstico</div>
+          <div class="card-body">
+            <form id="formClinico" class="row g-3">
+              <div class="col-12 col-lg-6">
+                <label class="form-label" for="anamnese">Anamnese</label>
+                <textarea id="anamnese" class="form-control" rows="3" maxlength="4000" placeholder="Queixas, histórico recente, sinais observados…"></textarea>
+              </div>
+              <div class="col-12 col-lg-6">
+                <label class="form-label" for="diagnostico">Diagnóstico / conduta</label>
+                <textarea id="diagnostico" class="form-control" rows="3" maxlength="4000" placeholder="Avaliação clínica e orientações…"></textarea>
+              </div>
+              <div class="col-12" id="msgClinico"></div>
+              <div class="col-12 d-flex justify-content-end" id="acoesClinico">
+                <button class="btn btn-outline-primary" id="btnSalvarClinico" type="submit">
+                  <i class="bi bi-save me-1"></i>Salvar registro clínico
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Procedimentos -->
+      <div class="col-12 col-lg-6">
+        <div class="card h-100">
+          <div class="card-header"><i class="bi bi-bandaid me-1"></i>Procedimentos</div>
+          <div class="card-body">
+            <form id="formProc" class="row g-2 mb-3" novalidate>
+              <div class="col-12 col-sm-7">
+                <label class="form-label small mb-1" for="procSelect">Procedimento</label>
+                <select id="procSelect" class="form-select" required></select>
+              </div>
+              <div class="col-5 col-sm-2">
+                <label class="form-label small mb-1" for="procQtd">Qtd.</label>
+                <input id="procQtd" type="number" class="form-control" min="1" max="100" value="1" required>
+              </div>
+              <div class="col-7 col-sm-3 d-grid align-items-end">
+                <label class="form-label small mb-1 d-none d-sm-block">&nbsp;</label>
+                <button id="btnAddProc" class="btn btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i>Adicionar</button>
+              </div>
+              <div class="col-12" id="msgProc"></div>
+            </form>
+            <div id="listaProcs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vacinas -->
+      <div class="col-12 col-lg-6">
+        <div class="card h-100">
+          <div class="card-header"><i class="bi bi-shield-plus me-1"></i>Aplicação de vacinas</div>
+          <div class="card-body">
+            <form id="formVac" class="row g-2 mb-3" novalidate>
+              <div class="col-12">
+                <label class="form-label small mb-1" for="vacSelect">Vacina</label>
+                <select id="vacSelect" class="form-select" required></select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1" for="vacLote">Lote *</label>
+                <input id="vacLote" class="form-control" maxlength="40" placeholder="Ex.: L-2026-01" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1" for="vacData">Data aplicação</label>
+                <input id="vacData" type="date" class="form-control">
+              </div>
+              <div class="col-12 d-flex justify-content-end mt-2">
+                <button id="btnAddVac" class="btn btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i>Aplicar vacina</button>
+              </div>
+              <div class="col-12" id="msgVac"></div>
+            </form>
+            <div id="listaVacs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de conclusão -->
+    <div id="barraConcluir" class="card mt-3 d-none">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="small text-body-secondary">
+          <i class="bi bi-info-circle me-1"></i>Ao concluir, o atendimento é encerrado e gera automaticamente o lançamento financeiro para o tutor (RN11/RN12).
+        </div>
+        <button id="btnConcluir" class="btn btn-success btn-lg" type="button">
+          <i class="bi bi-check2-circle me-1"></i>Concluir atendimento
+        </button>
+      </div>
+      <div id="msgConcluir" class="px-3 pb-3"></div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, param, badge, rotulo, exigirLogin } = App;
+  const s = exigirLogin(["Veterinario", "Atendente", "Administrador"]);
+  const $ = (id) => document.getElementById(id);
+  const id = param("id");
+
+  let atendimento = null;
+  let lancamentoGerado = null;
+  let procedimentosCat = [];
+  let vacinasCat = [];
+
+  if (s) iniciar();
+
+  async function iniciar() {
+    if (!id || !/^\d+$/.test(id)) {
+      ui.vazio($("estado"), `Atendimento não informado. <a href="agenda.html">Voltar à agenda</a>.`, "bi-exclamation-circle");
+      return;
+    }
+
+    ui.carregando($("estado"), "Carregando atendimento…");
+    try {
+      const [at, procs, vacs] = await Promise.all([
+        api("GET", `/api/atendimentos/${id}`),
+        api("GET", "/api/publico/procedimentos"),
+        api("GET", "/api/publico/vacinas")
+      ]);
+      procedimentosCat = procs;
+      vacinasCat = vacs;
+      $("estado").innerHTML = "";
+      $("conteudoAtendimento").classList.remove("d-none");
+
+      preencherCatalogos(at.especie);
+      $("vacData").value = fmt.hojeIso();
+      $("vacData").max = fmt.hojeIso();
+
+      $("formClinico").addEventListener("submit", salvarClinico);
+      $("formProc").addEventListener("submit", adicionarProcedimento);
+      $("formVac").addEventListener("submit", aplicarVacina);
+      $("btnConcluir").addEventListener("click", concluir);
+
+      renderAtendimento(at);
+    } catch (err) {
+      ui.erro($("estado"), err);
+    }
+  }
+
+  function preencherCatalogos(especieAnimal) {
+    $("procSelect").innerHTML = procedimentosCat.length
+      ? `<option value="">Selecione…</option>` + procedimentosCat.map((p) =>
+          `<option value="${p.id}">${esc(p.nome)} (${fmt.dinheiro(p.valorPadrao)})</option>`).join("")
+      : `<option value="">Nenhum procedimento ativo</option>`;
+
+    // Mantém todas as vacinas visíveis (ordenando as da espécie primeiro) para permitir demonstrar RN09 (espécie incompatível)
+    const ordenadas = [...vacinasCat].sort((a, b) =>
+      (b.especie === especieAnimal) - (a.especie === especieAnimal) || a.nome.localeCompare(b.nome));
+    $("vacSelect").innerHTML = ordenadas.length
+      ? `<option value="">Selecione…</option>` + ordenadas.map((v) =>
+          `<option value="${v.id}">${esc(v.nome)} (${esc(v.especie)}) — ${fmt.dinheiro(v.valorPadrao)}</option>`).join("")
+      : `<option value="">Nenhuma vacina ativa</option>`;
+  }
+
+  function renderAtendimento(at) {
+    atendimento = at;
+    if (at.lancamento) lancamentoGerado = at.lancamento;
+
+    const podeEditar = s.usuario.perfil === "Veterinario" && at.status === "EmAtendimento";
+
+    $("titulo").textContent = `Atendimento #${at.id}`;
+    $("sub").textContent = podeEditar
+      ? "Adicione procedimentos, vacinas e conclua o atendimento ao finalizar."
+      : at.status === "Concluido"
+        ? "Atendimento concluído (somente leitura)."
+        : "Visualização do atendimento (somente o veterinário responsável altera).";
+
+    $("atalhosTopo").innerHTML = `
+      <a class="btn btn-outline-primary" href="historico.html?id=${at.animalId}"><i class="bi bi-clock-history me-1"></i>Histórico do animal</a>
+      <a class="btn btn-outline-secondary" href="agenda.html"><i class="bi bi-arrow-left me-1"></i>Agenda</a>`;
+
+    $("nomeAnimal").textContent = at.animal;
+    $("especieAnimal").textContent = at.especie;
+    $("badgeStatus").innerHTML = badge(at.status);
+    $("dadosCabecalho").innerHTML = `
+      Tutor: <strong>${esc(at.tutor)}</strong> · Veterinário: <strong>${esc(at.veterinario)}</strong> ·
+      Iniciado em ${fmt.dataHora(at.iniciadoEm)}${at.concluidoEm ? ` · Concluído em ${fmt.dataHora(at.concluidoEm)}` : ""}`;
+
+    const totalProcs = (at.procedimentos || []).reduce((acc, p) => acc + Number(p.subtotal || 0), 0);
+    const totalVacs = (at.vacinas || []).reduce((acc, v) => acc + Number(v.valorCobrado || 0), 0);
+    $("totalParcial").textContent = fmt.dinheiro(totalProcs + totalVacs);
+
+    $("anamnese").value = at.anamnese || "";
+    $("diagnostico").value = at.diagnostico || "";
+    $("anamnese").disabled = !podeEditar;
+    $("diagnostico").disabled = !podeEditar;
+    $("acoesClinico").classList.toggle("d-none", !podeEditar);
+    $("formProc").classList.toggle("d-none", !podeEditar);
+    $("formVac").classList.toggle("d-none", !podeEditar);
+    $("barraConcluir").classList.toggle("d-none", !podeEditar);
+
+    if (at.status === "Concluido") {
+      const l = lancamentoGerado;
+      const linkFin = l && s.usuario.perfil !== "Veterinario"
+        ? `<a class="btn btn-sm btn-success ms-2" href="financeiro.html?id=${l.id}"><i class="bi bi-cash-coin me-1"></i>Abrir lançamento</a>`
+        : "";
+      $("cardConcluido").classList.remove("d-none");
+      $("cardConcluido").innerHTML = l
+        ? `<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><i class="bi bi-check-circle-fill me-1"></i><strong>Atendimento concluído!</strong>
+              Lançamento financeiro #${l.id} gerado: <strong>${fmt.dinheiro(l.valorTotal)}</strong> (${esc(rotulo(l.status))}).</div>
+            <div>${linkFin} <a class="btn btn-sm btn-outline-success" href="historico.html?id=${at.animalId}">Ver histórico</a></div>
+          </div>`
+        : `<i class="bi bi-check-circle-fill me-1"></i><strong>Atendimento concluído</strong> em ${fmt.dataHora(at.concluidoEm)}. Lançamento financeiro disponível para o tutor e a recepção.`;
+    } else {
+      $("cardConcluido").classList.add("d-none");
+    }
+
+    renderProcedimentos(at.procedimentos || []);
+    renderVacinas(at.vacinas || []);
+  }
+
+  function renderProcedimentos(lista) {
+    const el = $("listaProcs");
+    if (!lista.length) return ui.vazio(el, "Nenhum procedimento registrado.", "bi-clipboard");
+    el.innerHTML = `<div class="table-responsive"><table class="table table-sm table-responsive-stack mb-0">
+      <thead><tr><th>Procedimento</th><th class="text-center">Qtd.</th><th class="text-end">Unitário</th><th class="text-end">Subtotal</th></tr></thead>
+      <tbody>${lista.map((p) => `<tr>
+        <td data-label="Procedimento">${esc(p.nome)}</td>
+        <td data-label="Qtd." class="text-center">${p.quantidade}</td>
+        <td data-label="Unitário" class="text-end">${fmt.dinheiro(p.valorCobrado)}</td>
+        <td data-label="Subtotal" class="text-end fw-semibold">${fmt.dinheiro(p.subtotal)}</td>
+      </tr>`).join("")}</tbody></table></div>`;
+  }
+
+  function renderVacinas(lista) {
+    const el = $("listaVacs");
+    if (!lista.length) return ui.vazio(el, "Nenhuma vacina aplicada neste atendimento.", "bi-shield");
+    el.innerHTML = `<div class="table-responsive"><table class="table table-sm table-responsive-stack mb-0">
+      <thead><tr><th>Vacina</th><th>Dose / lote</th><th>Próxima dose</th><th class="text-end">Valor</th></tr></thead>
+      <tbody>${lista.map((v) => `<tr>
+        <td data-label="Vacina"><strong>${esc(v.vacina)}</strong><div class="small text-body-secondary">${fmt.data(v.dataAplicacao)}</div></td>
+        <td data-label="Dose / lote">Dose ${v.numeroDose}${v.ehReforco ? ' <span class="badge text-bg-info">Reforço</span>' : ""}<div class="small text-body-secondary">Lote ${esc(v.lote)}</div></td>
+        <td data-label="Próxima dose">${v.proximaDoseEm ? `<span class="badge text-bg-light border text-dark">${fmt.data(v.proximaDoseEm)}</span>` : "—"}</td>
+        <td data-label="Valor" class="text-end fw-semibold">${fmt.dinheiro(v.valorCobrado)}</td>
+      </tr>`).join("")}</tbody></table></div>`;
+  }
+
+  async function salvarClinico(e) {
+    e.preventDefault();
+    $("msgClinico").innerHTML = "";
+    await ui.ocupado($("btnSalvarClinico"), async () => {
+      try {
+        const at = await api("PUT", `/api/atendimentos/${id}`, {
+          anamnese: $("anamnese").value.trim() || null,
+          diagnostico: $("diagnostico").value.trim() || null
+        });
+        renderAtendimento(at);
+        ui.toast("Registro clínico salvo.");
+      } catch (err) { ui.erro($("msgClinico"), err); }
+    });
+  }
+
+  async function adicionarProcedimento(e) {
+    e.preventDefault();
+    $("msgProc").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    await ui.ocupado($("btnAddProc"), async () => {
+      try {
+        const at = await api("POST", `/api/atendimentos/${id}/procedimentos`, {
+          procedimentoId: Number($("procSelect").value),
+          quantidade: Number($("procQtd").value)
+        });
+        e.target.classList.remove("was-validated");
+        $("procQtd").value = "1";
+        renderAtendimento(at);
+        ui.toast("Procedimento registrado.");
+      } catch (err) { ui.erro($("msgProc"), err); }
+    });
+  }
+
+  async function aplicarVacina(e) {
+    e.preventDefault();
+    $("msgVac").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    await ui.ocupado($("btnAddVac"), async () => {
+      try {
+        const ap = await api("POST", `/api/atendimentos/${id}/vacinas`, {
+          vacinaId: Number($("vacSelect").value),
+          lote: $("vacLote").value.trim(),
+          dataAplicacao: $("vacData").value || null
+        });
+        e.target.classList.remove("was-validated");
+        $("vacLote").value = "";
+        const at = await api("GET", `/api/atendimentos/${id}`);
+        renderAtendimento(at);
+        const prox = ap.proximaDoseEm ? ` Próxima dose: ${fmt.data(ap.proximaDoseEm)}.` : "";
+        ui.toast(`Vacina ${ap.vacina} (dose ${ap.numeroDose}) aplicada.${prox}`);
+      } catch (err) { ui.erro($("msgVac"), err); }
+    });
+  }
+
+  async function concluir() {
+    $("msgConcluir").innerHTML = "";
+    if (!confirm("Concluir este atendimento e gerar o lançamento financeiro?")) return;
+    await ui.ocupado($("btnConcluir"), async () => {
+      try {
+        const at = await api("POST", `/api/atendimentos/${id}/concluir`);
+        renderAtendimento(at);
+        ui.toast("Atendimento concluído e lançamento gerado.");
+      } catch (err) { ui.erro($("msgConcluir"), err); }
+    });
+  }
+</script>
+</body>
+</html>

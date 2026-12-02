@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+  <h1 class="page-title"><i class="bi bi-gear text-primary me-1"></i>Administração</h1>
+  <p class="page-sub">Manutenção de catálogos (procedimentos, vacinas, espécies, raças, especialidades) e usuários.</p>
+
+  <ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-procs" type="button" role="tab">Procedimentos</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-vacs" type="button" role="tab">Vacinas</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-cats" type="button" role="tab">Espécies e especialidades</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">Usuários</button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- Procedimentos -->
+    <div class="tab-pane fade show active" id="tab-procs" role="tabpanel">
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <div class="card">
+            <div class="card-header" id="tituloFormProc">Novo procedimento</div>
+            <div class="card-body">
+              <form id="formProc" class="row g-3" novalidate>
+                <div class="col-12">
+                  <label class="form-label" for="procNome">Nome *</label>
+                  <input id="procNome" class="form-control" maxlength="100" required>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="procValor">Valor padrão (R$) *</label>
+                  <input id="procValor" type="number" step="0.01" min="0" max="100000" class="form-control" required>
+                </div>
+                <div class="col-12" id="msgProc"></div>
+                <div class="col-12 d-flex gap-2 justify-content-end">
+                  <button type="button" class="btn btn-outline-secondary d-none" id="btnCancelProc">Cancelar</button>
+                  <button type="submit" class="btn btn-primary" id="btnSalvarProc"><i class="bi bi-check2 me-1"></i>Salvar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-8">
+          <div class="card">
+            <div class="card-header"><i class="bi bi-bandaid me-1"></i>Procedimentos cadastrados</div>
+            <div class="card-body" id="listaProcs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vacinas -->
+    <div class="tab-pane fade" id="tab-vacs" role="tabpanel">
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <div class="card">
+            <div class="card-header" id="tituloFormVac">Nova vacina</div>
+            <div class="card-body">
+              <form id="formVac" class="row g-2" novalidate>
+                <div class="col-12">
+                  <label class="form-label" for="vacEspecie">Espécie-alvo *</label>
+                  <select id="vacEspecie" class="form-select" required></select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="vacNome">Nome *</label>
+                  <input id="vacNome" class="form-control" maxlength="80" required>
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="vacDoses">Doses esquema *</label>
+                  <input id="vacDoses" type="number" min="1" max="10" value="3" class="form-control" required>
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="vacIntervalo">Intervalo (dias) *</label>
+                  <input id="vacIntervalo" type="number" min="0" max="3650" value="21" class="form-control" required>
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="vacReforco">Reforço (dias)</label>
+                  <input id="vacReforco" type="number" min="1" max="3650" value="365" class="form-control" placeholder="Opcional">
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="vacValor">Valor (R$) *</label>
+                  <input id="vacValor" type="number" step="0.01" min="0" max="100000" class="form-control" required>
+                </div>
+                <div class="col-12" id="msgVac"></div>
+                <div class="col-12 d-flex gap-2 justify-content-end mt-2">
+                  <button type="button" class="btn btn-outline-secondary d-none" id="btnCancelVac">Cancelar</button>
+                  <button type="submit" class="btn btn-primary" id="btnSalvarVac"><i class="bi bi-check2 me-1"></i>Salvar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-8">
+          <div class="card">
+            <div class="card-header"><i class="bi bi-shield-plus me-1"></i>Vacinas cadastradas</div>
+            <div class="card-body" id="listaVacs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Espécies, Raças e Especialidades -->
+    <div class="tab-pane fade" id="tab-cats" role="tabpanel">
+      <div class="row g-3">
+        <div class="col-12 col-lg-6">
+          <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-tags me-1"></i>Nova espécie</div>
+            <div class="card-body">
+              <form id="formEspecie" class="row g-2" novalidate>
+                <div class="col-8"><input id="espNome" class="form-control" maxlength="60" placeholder="Ex.: Ave" required></div>
+                <div class="col-4 d-grid"><button id="btnSalvarEsp" class="btn btn-primary" type="submit">Criar</button></div>
+                <div class="col-12" id="msgEsp"></div>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><i class="bi bi-diagram-3 me-1"></i>Nova raça</div>
+            <div class="card-body">
+              <form id="formRaca" class="row g-2" novalidate>
+                <div class="col-12"><select id="racaEspecie" class="form-select" required></select></div>
+                <div class="col-8"><input id="racaNome" class="form-control" maxlength="80" placeholder="Nome da raça" required></div>
+                <div class="col-4 d-grid"><button id="btnSalvarRaca" class="btn btn-primary" type="submit">Criar</button></div>
+                <div class="col-12" id="msgRaca"></div>
+              </form>
+              <hr>
+              <div id="listaEspecies"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header"><i class="bi bi-award me-1"></i>Especialidades veterinárias</div>
+            <div class="card-body">
+              <form id="formEspec" class="row g-2 mb-3" novalidate>
+                <div class="col-8"><input id="especNome" class="form-control" maxlength="80" placeholder="Ex.: Cardiologia" required></div>
+                <div class="col-4 d-grid"><button id="btnSalvarEspec" class="btn btn-primary" type="submit">Criar</button></div>
+                <div class="col-12" id="msgEspec"></div>
+              </form>
+              <div id="listaEspecialidades"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Usuários -->
+    <div class="tab-pane fade" id="tab-users" role="tabpanel">
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <div class="card">
+            <div class="card-header"><i class="bi bi-person-plus me-1"></i>Novo usuário da equipe</div>
+            <div class="card-body">
+              <form id="formUser" class="row g-2" novalidate>
+                <div class="col-12">
+                  <label class="form-label" for="usrPerfil">Perfil *</label>
+                  <select id="usrPerfil" class="form-select" required>
+                    <option value="Atendente">Atendente</option>
+                    <option value="Veterinario">Veterinário</option>
+                    <option value="Administrador">Administrador</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="usrNome">Nome *</label>
+                  <input id="usrNome" class="form-control" maxlength="120" required>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="usrEmail">E-mail *</label>
+                  <input id="usrEmail" type="email" class="form-control" maxlength="150" required>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="usrSenha">Senha (mín. 6) *</label>
+                  <input id="usrSenha" type="password" class="form-control" minlength="6" autocomplete="new-password" required>
+                </div>
+
+                <div class="col-12" id="grpMatricula">
+                  <label class="form-label" for="usrMatricula">Matrícula *</label>
+                  <input id="usrMatricula" class="form-control" maxlength="20" placeholder="Ex.: ATD-0002">
+                </div>
+
+                <div class="col-12 d-none" id="grpVet">
+                  <div class="row g-2">
+                    <div class="col-8">
+                      <label class="form-label" for="usrCrmv">CRMV *</label>
+                      <input id="usrCrmv" class="form-control" maxlength="20">
+                    </div>
+                    <div class="col-4">
+                      <label class="form-label" for="usrUf">UF *</label>
+                      <input id="usrUf" class="form-control text-uppercase" maxlength="2" placeholder="SP">
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label">Especialidades</label>
+                      <div id="usrEspecialidades" class="border rounded p-2 bg-light small"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12" id="msgUser"></div>
+                <div class="col-12 d-grid mt-2">
+                  <button id="btnSalvarUser" class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Criar usuário</button>
+                </div>
+              </form>
+              <div class="form-text mt-2">Tutores são cadastrados pela recepção ou autocadastro em <a href="cadastro-tutor.html">Cadastrar tutor</a>.</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-8">
+          <div class="card">
+            <div class="card-header"><i class="bi bi-people me-1"></i>Usuários cadastrados</div>
+            <div class="card-body" id="listaUsers"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, rotulo, exigirLogin } = App;
+  const s = exigirLogin(["Administrador"]);
+  const $ = (id) => document.getElementById(id);
+
+  let procedimentos = [], vacinas = [], especies = [], especialidades = [], usuarios = [];
+  let editProcId = null, editVacId = null;
+
+  if (s) iniciar();
+
+  async function iniciar() {
+    $("formProc").addEventListener("submit", salvarProc);
+    $("btnCancelProc").addEventListener("click", limparProc);
+    $("formVac").addEventListener("submit", salvarVac);
+    $("btnCancelVac").addEventListener("click", limparVac);
+    $("formEspecie").addEventListener("submit", criarEspecie);
+    $("formRaca").addEventListener("submit", criarRaca);
+    $("formEspec").addEventListener("submit", criarEspecialidade);
+    $("usrPerfil").addEventListener("change", alternarCamposUsuario);
+    $("formUser").addEventListener("submit", criarUsuario);
+
+    alternarCamposUsuario();
+    await Promise.all([carregarProcs(), carregarEspecies(), carregarEspecialidades(), carregarVacs(), carregarUsers()]);
+  }
+
+  // ---------- Procedimentos ----------
+  async function carregarProcs() {
+    const el = $("listaProcs");
+    ui.carregando(el);
+    try {
+      procedimentos = await api("GET", "/api/admin/procedimentos");
+      if (!procedimentos.length) return ui.vazio(el, "Nenhum procedimento cadastrado.");
+      el.innerHTML = `<div class="table-responsive"><table class="table table-hover table-responsive-stack mb-0">
+        <thead><tr><th>Nome</th><th class="text-end">Valor</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${procedimentos.map((p, i) => `<tr>
+          <td data-label="Nome"><strong>${esc(p.nome)}</strong></td>
+          <td data-label="Valor" class="text-end">${fmt.dinheiro(p.valorPadrao)}</td>
+          <td data-label="Situação">${p.ativo ? '<span class="badge text-bg-success">Ativo</span>' : '<span class="badge text-bg-secondary">Inativo</span>'}</td>
+          <td class="acoes text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-secondary" data-ep="${i}" title="Editar"><i class="bi bi-pencil"></i></button>
+            ${p.ativo
+              ? `<button class="btn btn-sm btn-outline-danger" data-tp="${p.id}" data-ativo="0" title="Inativar"><i class="bi bi-archive"></i></button>`
+              : `<button class="btn btn-sm btn-outline-success" data-tp="${p.id}" data-ativo="1" title="Reativar"><i class="bi bi-arrow-counterclockwise"></i></button>`}
+          </td>
+        </tr>`).join("")}</tbody></table></div>`;
+      el.querySelectorAll("[data-ep]").forEach((b) => b.addEventListener("click", () => editarProc(procedimentos[b.dataset.ep])));
+      el.querySelectorAll("[data-tp]").forEach((b) => b.addEventListener("click", () => toggleAtivo("procedimentos", b.dataset.tp, b.dataset.ativo === "1", carregarProcs)));
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  function editarProc(p) {
+    editProcId = p.id;
+    $("tituloFormProc").textContent = `Editar: ${p.nome}`;
+    $("procNome").value = p.nome;
+    $("procValor").value = p.valorPadrao;
+    $("btnCancelProc").classList.remove("d-none");
+    $("msgProc").innerHTML = "";
+  }
+  function limparProc() {
+    editProcId = null;
+    $("tituloFormProc").textContent = "Novo procedimento";
+    $("formProc").reset();
+    $("formProc").classList.remove("was-validated");
+    $("btnCancelProc").classList.add("d-none");
+    $("msgProc").innerHTML = "";
+  }
+  async function salvarProc(e) {
+    e.preventDefault();
+    $("msgProc").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    const corpo = { nome: $("procNome").value.trim(), valorPadrao: Number($("procValor").value) };
+    await ui.ocupado($("btnSalvarProc"), async () => {
+      try {
+        if (editProcId) await api("PUT", `/api/admin/procedimentos/${editProcId}`, corpo);
+        else await api("POST", "/api/admin/procedimentos", corpo);
+        ui.toast(editProcId ? "Procedimento atualizado." : "Procedimento criado.");
+        limparProc();
+        await carregarProcs();
+      } catch (err) { ui.erro($("msgProc"), err); }
+    });
+  }
+
+  // ---------- Vacinas ----------
+  async function carregarVacs() {
+    const el = $("listaVacs");
+    ui.carregando(el);
+    try {
+      vacinas = await api("GET", "/api/admin/vacinas");
+      if (!vacinas.length) return ui.vazio(el, "Nenhuma vacina cadastrada.");
+      el.innerHTML = `<div class="table-responsive"><table class="table table-hover table-responsive-stack mb-0">
+        <thead><tr><th>Vacina</th><th>Espécie</th><th>Esquema</th><th class="text-end">Valor</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${vacinas.map((v, i) => `<tr>
+          <td data-label="Vacina"><strong>${esc(v.nome)}</strong></td>
+          <td data-label="Espécie">${esc(v.especie)}</td>
+          <td data-label="Esquema" class="small">${v.totalDosesEsquema} dose(s), ${v.intervaloDosesDias}d${v.reforcoDias ? `, reforço ${v.reforcoDias}d` : ""}</td>
+          <td data-label="Valor" class="text-end">${fmt.dinheiro(v.valorPadrao)}</td>
+          <td data-label="Situação">${v.ativo ? '<span class="badge text-bg-success">Ativa</span>' : '<span class="badge text-bg-secondary">Inativa</span>'}</td>
+          <td class="acoes text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-secondary" data-ev="${i}" title="Editar"><i class="bi bi-pencil"></i></button>
+            ${v.ativo
+              ? `<button class="btn btn-sm btn-outline-danger" data-tv="${v.id}" data-ativo="0" title="Inativar"><i class="bi bi-archive"></i></button>`
+              : `<button class="btn btn-sm btn-outline-success" data-tv="${v.id}" data-ativo="1" title="Reativar"><i class="bi bi-arrow-counterclockwise"></i></button>`}
+          </td>
+        </tr>`).join("")}</tbody></table></div>`;
+      el.querySelectorAll("[data-ev]").forEach((b) => b.addEventListener("click", () => editarVac(vacinas[b.dataset.ev])));
+      el.querySelectorAll("[data-tv]").forEach((b) => b.addEventListener("click", () => toggleAtivo("vacinas", b.dataset.tv, b.dataset.ativo === "1", carregarVacs)));
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  function editarVac(v) {
+    editVacId = v.id;
+    $("tituloFormVac").textContent = `Editar: ${v.nome}`;
+    $("vacEspecie").value = v.especieId;
+    $("vacEspecie").disabled = true;
+    $("vacNome").value = v.nome;
+    $("vacDoses").value = v.totalDosesEsquema;
+    $("vacIntervalo").value = v.intervaloDosesDias;
+    $("vacReforco").value = v.reforcoDias || "";
+    $("vacValor").value = v.valorPadrao;
+    $("btnCancelVac").classList.remove("d-none");
+    $("msgVac").innerHTML = "";
+  }
+  function limparVac() {
+    editVacId = null;
+    $("tituloFormVac").textContent = "Nova vacina";
+    $("formVac").reset();
+    $("vacEspecie").disabled = false;
+    $("vacDoses").value = "3";
+    $("vacIntervalo").value = "21";
+    $("vacReforco").value = "365";
+    $("formVac").classList.remove("was-validated");
+    $("btnCancelVac").classList.add("d-none");
+    $("msgVac").innerHTML = "";
+  }
+  async function salvarVac(e) {
+    e.preventDefault();
+    $("msgVac").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    const corpo = {
+      especieId: Number($("vacEspecie").value),
+      nome: $("vacNome").value.trim(),
+      totalDosesEsquema: Number($("vacDoses").value),
+      intervaloDosesDias: Number($("vacIntervalo").value),
+      reforcoDias: $("vacReforco").value ? Number($("vacReforco").value) : null,
+      valorPadrao: Number($("vacValor").value)
+    };
+    await ui.ocupado($("btnSalvarVac"), async () => {
+      try {
+        if (editVacId) await api("PUT", `/api/admin/vacinas/${editVacId}`, corpo);
+        else await api("POST", "/api/admin/vacinas", corpo);
+        ui.toast(editVacId ? "Vacina atualizada." : "Vacina criada.");
+        limparVac();
+        await carregarVacs();
+      } catch (err) { ui.erro($("msgVac"), err); }
+    });
+  }
+
+  // ---------- Espécies, Raças e Especialidades ----------
+  async function carregarEspecies() {
+    const el = $("listaEspecies");
+    ui.carregando(el);
+    try {
+      especies = await api("GET", "/api/publico/especies");
+      const opts = `<option value="">Selecione a espécie…</option>` +
+        especies.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join("");
+      $("vacEspecie").innerHTML = opts;
+      $("racaEspecie").innerHTML = opts;
+      if (!especies.length) return ui.vazio(el, "Nenhuma espécie cadastrada.");
+      el.innerHTML = especies.map((e) =>
+        `<div class="mb-2"><strong>${esc(e.nome)}</strong>: <span class="text-body-secondary">${esc(e.racas.map((r) => r.nome).join(", ") || "sem raças")}</span></div>`).join("");
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  async function carregarEspecialidades() {
+    const el = $("listaEspecialidades");
+    ui.carregando(el);
+    try {
+      especialidades = await api("GET", "/api/publico/especialidades");
+      $("usrEspecialidades").innerHTML = especialidades.length
+        ? especialidades.map((e) => `<div class="form-check">
+            <input class="form-check-input esp-chk" type="checkbox" value="${e.id}" id="espChk${e.id}">
+            <label class="form-check-label" for="espChk${e.id}">${esc(e.nome)}</label>
+          </div>`).join("")
+        : "Nenhuma especialidade cadastrada.";
+
+      if (!especialidades.length) return ui.vazio(el, "Nenhuma especialidade cadastrada.");
+      el.innerHTML = `<ul class="list-group list-group-flush">${especialidades.map((e) =>
+        `<li class="list-group-item px-0">${esc(e.nome)}</li>`).join("")}</ul>`;
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  async function criarEspecie(e) {
+    e.preventDefault();
+    $("msgEsp").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    await ui.ocupado($("btnSalvarEsp"), async () => {
+      try {
+        await api("POST", "/api/admin/especies", { nome: $("espNome").value.trim() });
+        $("espNome").value = "";
+        e.target.classList.remove("was-validated");
+        ui.toast("Espécie criada.");
+        await carregarEspecies();
+      } catch (err) { ui.erro($("msgEsp"), err); }
+    });
+  }
+
+  async function criarRaca(e) {
+    e.preventDefault();
+    $("msgRaca").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    await ui.ocupado($("btnSalvarRaca"), async () => {
+      try {
+        await api("POST", `/api/admin/especies/${$("racaEspecie").value}/racas`, { nome: $("racaNome").value.trim() });
+        $("racaNome").value = "";
+        e.target.classList.remove("was-validated");
+        ui.toast("Raça adicionada.");
+        await carregarEspecies();
+      } catch (err) { ui.erro($("msgRaca"), err); }
+    });
+  }
+
+  async function criarEspecialidade(e) {
+    e.preventDefault();
+    $("msgEspec").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    await ui.ocupado($("btnSalvarEspec"), async () => {
+      try {
+        await api("POST", "/api/admin/especialidades", { nome: $("especNome").value.trim() });
+        $("especNome").value = "";
+        e.target.classList.remove("was-validated");
+        ui.toast("Especialidade criada.");
+        await carregarEspecialidades();
+      } catch (err) { ui.erro($("msgEspec"), err); }
+    });
+  }
+
+  // ---------- Usuários ----------
+  function alternarCamposUsuario() {
+    const p = $("usrPerfil").value;
+    $("grpMatricula").classList.toggle("d-none", p !== "Atendente");
+    $("grpVet").classList.toggle("d-none", p !== "Veterinario");
+    $("usrMatricula").required = p === "Atendente";
+    $("usrCrmv").required = p === "Veterinario";
+    $("usrUf").required = p === "Veterinario";
+  }
+
+  async function carregarUsers() {
+    const el = $("listaUsers");
+    ui.carregando(el);
+    try {
+      usuarios = await api("GET", "/api/admin/usuarios");
+      if (!usuarios.length) return ui.vazio(el, "Nenhum usuário cadastrado.");
+      el.innerHTML = `<div class="table-responsive"><table class="table table-hover table-responsive-stack mb-0">
+        <thead><tr><th>Nome</th><th>Perfil</th><th>Detalhe</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${usuarios.map((u) => `<tr>
+          <td data-label="Nome"><strong>${esc(u.nome)}</strong><div class="small text-body-secondary">${esc(u.email)}</div></td>
+          <td data-label="Perfil">${esc(rotulo(u.perfil))}</td>
+          <td data-label="Detalhe" class="small">${esc(u.detalhe || "—")}</td>
+          <td data-label="Situação">${u.ativo ? '<span class="badge text-bg-success">Ativo</span>' : '<span class="badge text-bg-secondary">Inativo</span>'}</td>
+          <td class="acoes text-end text-nowrap">
+            ${u.id === s.usuario.id ? '<span class="small text-body-secondary">Você</span>'
+              : u.ativo
+                ? `<button class="btn btn-sm btn-outline-danger" data-tu="${u.id}" data-ativo="0" title="Inativar"><i class="bi bi-person-slash"></i></button>`
+                : `<button class="btn btn-sm btn-outline-success" data-tu="${u.id}" data-ativo="1" title="Reativar"><i class="bi bi-person-check"></i></button>`}
+          </td>
+        </tr>`).join("")}</tbody></table></div>`;
+      el.querySelectorAll("[data-tu]").forEach((b) => b.addEventListener("click", () => toggleAtivo("usuarios", b.dataset.tu, b.dataset.ativo === "1", carregarUsers)));
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  async function criarUsuario(e) {
+    e.preventDefault();
+    $("msgUser").innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    const p = $("usrPerfil").value;
+    const corpo = {
+      nome: $("usrNome").value.trim(),
+      email: $("usrEmail").value.trim(),
+      senha: $("usrSenha").value,
+      perfil: p,
+      matricula: p === "Atendente" ? $("usrMatricula").value.trim() : null,
+      crmv: p === "Veterinario" ? $("usrCrmv").value.trim() : null,
+      ufCrmv: p === "Veterinario" ? $("usrUf").value.trim().toUpperCase() : null,
+      especialidadeIds: p === "Veterinario"
+        ? [...document.querySelectorAll(".esp-chk:checked")].map((c) => Number(c.value))
+        : []
+    };
+    await ui.ocupado($("btnSalvarUser"), async () => {
+      try {
+        await api("POST", "/api/admin/usuarios", corpo);
+        e.target.reset();
+        e.target.classList.remove("was-validated");
+        alternarCamposUsuario();
+        ui.toast("Usuário criado.");
+        await carregarUsers();
+      } catch (err) { ui.erro($("msgUser"), err); }
+    });
+  }
+
+  async function toggleAtivo(recurso, id, ativar, recarregar) {
+    if (!ativar && !confirm("Inativar este registro? O histórico será preservado.")) return;
+    try {
+      if (ativar) await api("POST", `/api/admin/${recurso}/${id}/reativar`);
+      else await api("DELETE", `/api/admin/${recurso}/${id}`);
+      ui.toast(ativar ? "Registro reativado." : "Registro inativado.");
+      await recarregar();
+    } catch (err) {
+      ui.toast(err.message, "danger");
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Início · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container" id="conteudo"></main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, badge, rotulo, lerSessao } = App;
+  const main = document.getElementById("conteudo");
+  const s = lerSessao();
+
+  const ATALHOS = {
+    Tutor: [["animais.html", "bi-heart-pulse", "Meus animais", "Cadastre e acompanhe seus pets"],
+            ["agendar.html", "bi-calendar-plus", "Agendar consulta", "Escolha veterinário e horário"],
+            ["agenda.html", "bi-calendar3", "Minha agenda", "Consultas marcadas"],
+            ["financeiro.html", "bi-cash-coin", "Cobranças", "Lançamentos e pagamentos"],
+            ["tutores.html", "bi-geo-alt", "Meu endereço", "Consultar ou corrigir endereço"]],
+    Atendente: [["cadastro-tutor.html", "bi-person-plus", "Cadastrar tutor", "Com busca de endereço por CEP"],
+                ["tutores.html", "bi-people", "Tutores", "Consultar e corrigir endereço"],
+                ["animais.html", "bi-heart-pulse", "Animais", "Cadastro e histórico"],
+                ["agendar.html", "bi-calendar-plus", "Agendar consulta", "Para qualquer tutor"],
+                ["agenda.html", "bi-calendar3", "Agenda", "Cancelar e registrar falta"],
+                ["financeiro.html", "bi-cash-coin", "Financeiro", "Registrar pagamentos"]],
+    Veterinario: [["agenda.html", "bi-calendar3", "Minha agenda", "Iniciar e conduzir atendimentos"],
+                  ["animais.html", "bi-heart-pulse", "Animais", "Histórico clínico"]],
+    Administrador: [["admin.html", "bi-gear", "Administração", "Catálogos e usuários"],
+                    ["cadastro-tutor.html", "bi-person-plus", "Cadastrar tutor", "Com busca por CEP"],
+                    ["tutores.html", "bi-people", "Tutores", "Consultar e corrigir endereço"],
+                    ["agenda.html", "bi-calendar3", "Agenda", "Todos os veterinários"],
+                    ["financeiro.html", "bi-cash-coin", "Financeiro", "Lançamentos"]],
+  };
+
+  if (s) painel(); else catalogo();
+
+  function painel() {
+    const atalhos = (ATALHOS[s.usuario.perfil] || []).map(([href, icone, titulo, sub]) => `
+      <div class="col-6 col-md-4 col-lg-3"><a class="atalho" href="${href}"><div class="card"><div class="card-body">
+        <i class="bi ${icone}"></i><div class="fw-semibold mt-2">${titulo}</div><div class="small text-body-secondary">${sub}</div>
+      </div></div></a></div>`).join("");
+    main.innerHTML = `
+      <h1 class="page-title">Olá, ${esc(s.usuario.nome.split(" ")[0])}!</h1>
+      <p class="page-sub">Você entrou como <strong>${esc(rotulo(s.usuario.perfil))}</strong>.</p>
+      <div class="row g-3 mb-4">${atalhos}</div>
+      <div class="card"><div class="card-header"><i class="bi bi-calendar-day me-1"></i>Agenda de hoje</div>
+        <div class="card-body" id="hoje"></div></div>`;
+    agendaHoje();
+  }
+
+  async function agendaHoje() {
+    const el = document.getElementById("hoje");
+    ui.carregando(el);
+    try {
+      const itens = await api("GET", `/api/agendamentos?data=${fmt.hojeIso()}`);
+      if (!itens.length) return ui.vazio(el, "Nenhuma consulta para hoje.", "bi-calendar-x");
+      el.innerHTML = `<ul class="list-group list-group-flush">${itens.map((a) => `
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-0">
+          <div><strong>${fmt.hora(a.dataHora)}</strong> · ${esc(a.animal)} <span class="text-body-secondary small">(${esc(a.tutor)})</span>
+            <div class="small text-body-secondary">${esc(a.veterinario)}${a.motivo ? " · " + esc(a.motivo) : ""}</div></div>
+          <div>${badge(a.status)} <a class="btn btn-sm btn-outline-primary ms-1" href="agenda.html">Abrir agenda</a></div>
+        </li>`).join("")}</ul>`;
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  async function catalogo() {
+    main.innerHTML = `
+      <div class="p-4 p-md-5 mb-4 rounded-4 text-white" style="background:linear-gradient(135deg,#0f766e,#134e4a)">
+        <h1 class="fw-bold"><i class="bi bi-heart-pulse-fill me-2"></i>PetCare Hub</h1>
+        <p class="lead mb-3">Agenda, atendimentos, vacinas e cobrança da sua clínica veterinária em um só lugar.</p>
+        <a href="login.html" class="btn btn-light me-2">Entrar</a><a href="cadastro-tutor.html" class="btn btn-outline-light">Sou tutor, quero me cadastrar</a>
+      </div>
+      <div class="row g-3">
+        <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header"><i class="bi bi-person-vcard me-1"></i>Veterinários</div><div class="card-body" id="vets"></div></div></div>
+        <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header"><i class="bi bi-clipboard2-pulse me-1"></i>Procedimentos</div><div class="card-body" id="procs"></div></div></div>
+        <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header"><i class="bi bi-shield-plus me-1"></i>Vacinas</div><div class="card-body" id="vacs"></div></div></div>
+        <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header"><i class="bi bi-tags me-1"></i>Espécies e raças</div><div class="card-body" id="esps"></div></div></div>
+      </div>`;
+    carregar("vets", "/api/publico/veterinarios", (l) => l.map((v) =>
+      `<div class="mb-2"><strong>${esc(v.nome)}</strong> <span class="small text-body-secondary">CRMV ${esc(v.crmv)}-${esc(v.ufCrmv)}</span><div class="small">${esc(v.especialidades.join(", ") || "—")}</div></div>`).join(""));
+    carregar("procs", "/api/publico/procedimentos", (l) => `<table class="table table-sm mb-0"><tbody>${l.map((p) =>
+      `<tr><td>${esc(p.nome)}</td><td class="text-end">${fmt.dinheiro(p.valorPadrao)}</td></tr>`).join("")}</tbody></table>`);
+    carregar("vacs", "/api/publico/vacinas", (l) => `<table class="table table-sm mb-0"><thead><tr><th>Vacina</th><th>Espécie</th><th>Esquema</th><th class="text-end">Valor</th></tr></thead><tbody>${l.map((v) =>
+      `<tr><td>${esc(v.nome)}</td><td>${esc(v.especie)}</td><td class="small">${v.totalDosesEsquema} dose(s), a cada ${v.intervaloDosesDias} dias${v.reforcoDias ? `; reforço ${v.reforcoDias} dias` : ""}</td><td class="text-end">${fmt.dinheiro(v.valorPadrao)}</td></tr>`).join("")}</tbody></table>`);
+    carregar("esps", "/api/publico/especies", (l) => l.map((e) =>
+      `<div class="mb-2"><strong>${esc(e.nome)}</strong>: ${esc(e.racas.map((r) => r.nome).join(", "))}</div>`).join(""));
+  }
+
+  async function carregar(id, rota, render) {
+    const el = document.getElementById(id);
+    ui.carregando(el);
+    try {
+      const dados = await api("GET", rota);
+      if (!dados.length) return ui.vazio(el, "Nenhum item cadastrado.");
+      el.innerHTML = render(dados);
+    } catch (err) { ui.erro(el, err); }
+  }
+</script>
+</body>
+</html>

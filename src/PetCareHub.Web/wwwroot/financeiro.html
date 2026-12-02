@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financeiro · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+      <h1 class="page-title"><i class="bi bi-cash-coin text-primary me-1"></i><span id="titulo">Financeiro</span></h1>
+      <p class="page-sub mb-0" id="sub">Lançamentos gerados pelos atendimentos e pagamentos registrados.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <select id="filtroTutor" class="form-select d-none" style="max-width: 16rem" aria-label="Filtrar por tutor">
+        <option value="">Todos os tutores</option>
+      </select>
+      <select id="filtroStatus" class="form-select" style="max-width: 13rem" aria-label="Filtrar por status">
+        <option value="">Todos os status</option>
+        <option value="Pendente">Pendente</option>
+        <option value="ParcialmentePago">Parcialmente pago</option>
+        <option value="Pago">Pago</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-7">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-receipt me-1"></i>Lançamentos</div>
+        <div class="card-body" id="lista"></div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-file-earmark-text me-1"></i>Detalhes do lançamento</div>
+        <div class="card-body" id="detalhe"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, param, badge, rotulo, exigirLogin } = App;
+  const s = exigirLogin(["Tutor", "Atendente", "Administrador"]);
+  const $ = (id) => document.getElementById(id);
+
+  let equipe = false;
+  let selecionadoId = param("id") ? Number(param("id")) : null;
+
+  if (s) iniciar();
+
+  async function iniciar() {
+    equipe = ["Atendente", "Administrador"].includes(s.usuario.perfil);
+    if (!equipe) {
+      $("titulo").textContent = "Minhas cobranças";
+      $("sub").textContent = "Lançamentos e pagamentos dos seus atendimentos.";
+    } else {
+      $("filtroTutor").classList.remove("d-none");
+      carregarTutores();
+    }
+
+    $("filtroStatus").addEventListener("change", carregarLista);
+    $("filtroTutor").addEventListener("change", carregarLista);
+
+    await carregarLista();
+    if (selecionadoId) {
+      await carregarDetalhe(selecionadoId);
+    } else {
+      ui.vazio($("detalhe"), "Selecione um lançamento para ver itens e pagamentos.", "bi-hand-index");
+    }
+  }
+
+  async function carregarTutores() {
+    try {
+      const tutores = await api("GET", "/api/tutores");
+      $("filtroTutor").innerHTML = `<option value="">Todos os tutores</option>` +
+        tutores.map((t) => `<option value="${t.id}">${esc(t.nome)} — ${esc(t.cpf)}</option>`).join("");
+    } catch { /* mantém opção padrão */ }
+  }
+
+  async function carregarLista() {
+    const el = $("lista");
+    ui.carregando(el);
+    try {
+      const qs = new URLSearchParams();
+      if ($("filtroStatus").value) qs.set("status", $("filtroStatus").value);
+      if (equipe && $("filtroTutor").value) qs.set("tutorId", $("filtroTutor").value);
+      const itens = await api("GET", `/api/financeiro/lancamentos?${qs}`);
+
+      if (!itens.length) {
+        return ui.vazio(el, "Nenhum lançamento encontrado.", "bi-receipt-cutoff");
+      }
+
+      el.innerHTML = `<div class="table-responsive"><table class="table table-hover table-responsive-stack mb-0">
+        <thead><tr><th>#</th><th>Animal${equipe ? " / Tutor" : ""}</th><th class="text-end">Total</th><th class="text-end">Saldo</th><th>Status</th><th></th></tr></thead>
+        <tbody>${itens.map((l) => `<tr class="${l.id === selecionadoId ? "table-active" : ""}">
+          <td data-label="Lançamento"><strong>#${l.id}</strong><div class="small text-body-secondary">${fmt.dataHora(l.criadoEm)}</div></td>
+          <td data-label="Animal"><strong>${esc(l.animal)}</strong>${equipe ? `<div class="small text-body-secondary">${esc(l.tutor)}</div>` : ""}</td>
+          <td data-label="Total" class="text-end">${fmt.dinheiro(l.valorTotal)}</td>
+          <td data-label="Saldo" class="text-end fw-semibold">${fmt.dinheiro(l.saldoDevedor)}</td>
+          <td data-label="Status">${badge(l.status)}</td>
+          <td class="acoes text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-primary" data-ver="${l.id}"><i class="bi bi-eye me-1"></i>Abrir</button>
+          </td>
+        </tr>`).join("")}</tbody></table></div>`;
+
+      el.querySelectorAll("[data-ver]").forEach((b) =>
+        b.addEventListener("click", () => carregarDetalhe(Number(b.dataset.ver))));
+    } catch (err) {
+      ui.erro(el, err);
+    }
+  }
+
+  async function carregarDetalhe(id) {
+    selecionadoId = id;
+    const el = $("detalhe");
+    ui.carregando(el);
+    try {
+      const l = await api("GET", `/api/financeiro/lancamentos/${id}`);
+      renderDetalhe(l);
+      // Atualiza destaque na tabela sem recarregar lista se já existir
+      document.querySelectorAll("#lista tbody tr").forEach((tr) => {
+        const btn = tr.querySelector("[data-ver]");
+        tr.classList.toggle("table-active", btn && Number(btn.dataset.ver) === id);
+      });
+    } catch (err) {
+      ui.erro(el, err);
+    }
+  }
+
+  function renderDetalhe(l) {
+    const el = $("detalhe");
+    const itensHtml = l.itens && l.itens.length
+      ? `<ul class="list-group list-group-flush mb-3">${l.itens.map((i) => `
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div>${esc(i.descricao)}</div>
+              <div class="small text-body-secondary">${esc(i.origem)} · ${i.quantidade}x ${fmt.dinheiro(i.valorUnitario)}</div>
+            </div>
+            <strong>${fmt.dinheiro(i.subtotal)}</strong>
+          </li>`).join("")}</ul>`
+      : `<div class="text-body-secondary small mb-3">Sem itens registrados.</div>`;
+
+    const pagamentosHtml = l.pagamentos && l.pagamentos.length
+      ? `<ul class="list-group list-group-flush mb-3">${l.pagamentos.map((p) => `
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+            <div>
+              <strong>${esc(rotulo(p.forma))}</strong>
+              <div class="small text-body-secondary">${fmt.dataHora(p.pagoEm)}</div>
+            </div>
+            <span class="text-success fw-semibold">+ ${fmt.dinheiro(p.valor)}</span>
+          </li>`).join("")}</ul>`
+      : `<div class="text-body-secondary small mb-3">Nenhum pagamento registrado ainda.</div>`;
+
+    const formPgHtml = equipe && l.status !== "Pago"
+      ? `<hr>
+        <h3 class="h6 mb-2"><i class="bi bi-credit-card me-1"></i>Registrar pagamento</h3>
+        <form id="formPg" class="row g-2" novalidate>
+          <div class="col-6">
+            <label class="form-label small mb-1" for="pgValor">Valor (R$) *</label>
+            <input id="pgValor" type="number" step="0.01" min="0.01" class="form-control" value="${Number(l.saldoDevedor).toFixed(2)}" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small mb-1" for="pgForma">Forma *</label>
+            <select id="pgForma" class="form-select" required>
+              <option value="Pix">Pix</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="CartaoDebito">Cartão de débito</option>
+              <option value="CartaoCredito">Cartão de crédito</option>
+            </select>
+          </div>
+          <div class="col-12" id="msgPg"></div>
+          <div class="col-12 d-grid mt-2">
+            <button id="btnPg" class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Confirmar pagamento</button>
+          </div>
+        </form>`
+      : "";
+
+    el.innerHTML = `
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <h2 class="h5 mb-0">Lançamento #${l.id}</h2>
+          <div class="small text-body-secondary">${esc(l.animal)} · ${esc(l.tutor)}</div>
+        </div>
+        ${badge(l.status)}
+      </div>
+
+      <div class="row g-2 text-center mb-3">
+        <div class="col-4"><div class="p-2 rounded bg-light"><div class="small text-body-secondary">Total</div><div class="fw-bold">${fmt.dinheiro(l.valorTotal)}</div></div></div>
+        <div class="col-4"><div class="p-2 rounded bg-light"><div class="small text-body-secondary">Pago</div><div class="fw-bold text-success">${fmt.dinheiro(l.valorPago)}</div></div></div>
+        <div class="col-4"><div class="p-2 rounded bg-light"><div class="small text-body-secondary">Saldo</div><div class="fw-bold text-primary">${fmt.dinheiro(l.saldoDevedor)}</div></div></div>
+      </div>
+
+      <h3 class="h6 mb-1">Itens cobrados</h3>
+      ${itensHtml}
+
+      <h3 class="h6 mb-1">Pagamentos</h3>
+      ${pagamentosHtml}
+
+      ${formPgHtml}
+      <div class="mt-3 text-end">
+        <a class="btn btn-sm btn-outline-secondary" href="atendimento.html?id=${l.atendimentoId}"><i class="bi bi-clipboard2-pulse me-1"></i>Ver atendimento</a>
+      </div>`;
+
+    const formPg = $("formPg");
+    if (formPg) {
+      formPg.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        $("msgPg").innerHTML = "";
+        if (!formPg.checkValidity()) { formPg.classList.add("was-validated"); return; }
+        await ui.ocupado($("btnPg"), async () => {
+          try {
+            const atualizado = await api("POST", `/api/financeiro/lancamentos/${l.id}/pagamentos`, {
+              valor: Number($("pgValor").value),
+              forma: $("pgForma").value
+            });
+            ui.toast(`Pagamento registrado (${rotulo(atualizado.status)}).`);
+            renderDetalhe(atualizado);
+            carregarLista();
+          } catch (err) {
+            ui.erro($("msgPg"), err);
+          }
+        });
+      });
+    }
+  }
+</script>
+</body>
+</html>

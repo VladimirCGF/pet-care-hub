@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+      <h1 class="page-title"><i class="bi bi-calendar3 text-primary me-1"></i><span id="titulo">Agenda</span></h1>
+      <p class="page-sub mb-0" id="sub"></p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <button class="btn btn-outline-secondary" id="ant" aria-label="Dia anterior"><i class="bi bi-chevron-left"></i></button>
+      <input type="date" id="data" class="form-control" aria-label="Data" style="max-width: 11rem">
+      <button class="btn btn-outline-secondary" id="prox" aria-label="Próximo dia"><i class="bi bi-chevron-right"></i></button>
+      <button class="btn btn-outline-primary" id="hoje">Hoje</button>
+    </div>
+  </div>
+  <div id="msg" class="mb-3"></div>
+  <div class="card"><div class="card-body" id="lista"></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, param, badge, exigirLogin } = App;
+  const s = exigirLogin(["Tutor", "Atendente", "Veterinario", "Administrador"]);
+  const $ = (id) => document.getElementById(id);
+  const perfil = s && s.usuario.perfil;
+  const equipe = ["Atendente", "Administrador"].includes(perfil);
+
+  if (s) {
+    $("titulo").textContent = perfil === "Veterinario" ? "Minha agenda" : perfil === "Tutor" ? "Consultas dos meus animais" : "Agenda da clínica";
+    $("sub").textContent = perfil === "Veterinario" ? "Somente os seus agendamentos." : perfil === "Tutor" ? "Somente os agendamentos dos seus animais." : "Todos os veterinários.";
+    $("data").value = param("data") || fmt.hojeIso();
+    $("data").addEventListener("change", carregar);
+    $("hoje").addEventListener("click", () => { $("data").value = fmt.hojeIso(); carregar(); });
+    $("ant").addEventListener("click", () => mover(-1));
+    $("prox").addEventListener("click", () => mover(1));
+    carregar();
+  }
+
+  function mover(dias) {
+    const d = new Date($("data").value + "T12:00:00"); d.setDate(d.getDate() + dias);
+    $("data").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    carregar();
+  }
+
+  function acoes(a) {
+    const b = [];
+    if (perfil === "Veterinario") {
+      if (a.status === "Agendado") b.push(`<button class="btn btn-sm btn-primary" data-acao="iniciar" data-id="${a.id}"><i class="bi bi-play-fill"></i> Iniciar atendimento</button>`);
+      if (a.atendimentoId) b.push(`<a class="btn btn-sm btn-outline-primary" href="atendimento.html?id=${a.atendimentoId}"><i class="bi bi-clipboard2-pulse"></i> Abrir atendimento</a>`);
+    }
+    if (a.status === "Agendado" && perfil !== "Veterinario")
+      b.push(`<button class="btn btn-sm btn-outline-danger" data-acao="cancelar" data-id="${a.id}"><i class="bi bi-x-circle"></i> Cancelar</button>`);
+    if (a.status === "Agendado" && equipe && new Date(a.dataHora) <= new Date())
+      b.push(`<button class="btn btn-sm btn-outline-secondary" data-acao="falta" data-id="${a.id}"><i class="bi bi-person-x"></i> Registrar falta</button>`);
+    b.push(`<a class="btn btn-sm btn-outline-secondary" href="historico.html?id=${a.animalId}" title="Histórico do animal"><i class="bi bi-clock-history"></i></a>`);
+    return b.join(" ");
+  }
+
+  async function carregar() {
+    const el = $("lista");
+    ui.carregando(el);
+    try {
+      const itens = await api("GET", `/api/agendamentos?data=${$("data").value}`);
+      if (!itens.length) return ui.vazio(el, "Nenhum agendamento neste dia.", "bi-calendar-x");
+      el.innerHTML = `<div class="table-responsive"><table class="table table-hover table-responsive-stack mb-0">
+        <thead><tr><th>Horário</th><th>Animal</th><th>Tutor</th><th>Veterinário</th><th>Status</th><th></th></tr></thead><tbody>
+        ${itens.map((a) => `<tr>
+          <td data-label="Horário"><strong>${fmt.hora(a.dataHora)}</strong> <span class="small text-body-secondary">${a.duracaoMin} min</span></td>
+          <td data-label="Animal">${esc(a.animal)}${a.motivo ? `<div class="small text-body-secondary">${esc(a.motivo)}</div>` : ""}</td>
+          <td data-label="Tutor">${esc(a.tutor)}</td>
+          <td data-label="Veterinário">${esc(a.veterinario)}</td>
+          <td data-label="Status">${badge(a.status)}</td>
+          <td class="acoes text-end text-nowrap">${acoes(a)}</td></tr>`).join("")}
+        </tbody></table></div>`;
+      el.querySelectorAll("[data-acao]").forEach((b) => b.addEventListener("click", () => executar(b)));
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  async function executar(botao) {
+    const { acao, id } = botao.dataset;
+    const msg = $("msg");
+    msg.innerHTML = "";
+    if (acao === "cancelar" && !confirm("Cancelar este agendamento?")) return;
+    if (acao === "falta" && !confirm("Registrar que o animal faltou?")) return;
+    await ui.ocupado(botao, async () => {
+      try {
+        if (acao === "iniciar") {
+          const at = await api("POST", `/api/agendamentos/${id}/iniciar-atendimento`);
+          location.href = `atendimento.html?id=${at.id}`;
+          return;
+        }
+        await api("POST", `/api/agendamentos/${id}/${acao === "cancelar" ? "cancelar" : "registrar-falta"}`);
+        ui.toast(acao === "cancelar" ? "Agendamento cancelado." : "Falta registrada.");
+        await carregar();
+      } catch (err) { ui.erro(msg, err); }
+    });
+  }
+</script>
+</body>
+</html>

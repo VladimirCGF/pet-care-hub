@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agendar consulta · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+  <h1 class="page-title"><i class="bi bi-calendar-plus text-primary me-1"></i>Agendar consulta</h1>
+  <p class="page-sub">Escolha o animal, o veterinário e o horário. Consultas duram 30 minutos.</p>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-7">
+      <div class="card"><div class="card-body">
+        <div id="carregando"></div>
+        <form id="form" class="row g-3 d-none" novalidate>
+          <div class="col-12"><label class="form-label" for="animal">Animal *</label><select id="animal" class="form-select" required></select></div>
+          <div class="col-12"><label class="form-label" for="vet">Veterinário *</label><select id="vet" class="form-select" required></select></div>
+          <div class="col-7"><label class="form-label" for="data">Data *</label><input id="data" type="date" class="form-control" required></div>
+          <div class="col-5"><label class="form-label" for="hora">Horário *</label><input id="hora" type="time" step="300" class="form-control" required></div>
+          <div class="col-12"><label class="form-label" for="motivo">Motivo</label><input id="motivo" class="form-control" maxlength="300" placeholder="Ex.: vacinação, check-up"></div>
+          <div class="col-12"><div id="msg"></div></div>
+          <div class="col-12 text-end"><button class="btn btn-primary" id="btn" type="submit"><i class="bi bi-check2 me-1"></i>Agendar</button></div>
+        </form>
+      </div></div>
+    </div>
+    <div class="col-12 col-lg-5">
+      <div class="card"><div class="card-header"><i class="bi bi-calendar-week me-1"></i>Horários ocupados do veterinário no dia</div>
+        <div class="card-body" id="ocupados"></div></div>
+    </div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, param, badge, exigirLogin } = App;
+  const s = exigirLogin(["Tutor", "Atendente", "Administrador"]);
+  const $ = (id) => document.getElementById(id);
+
+  if (s) iniciar();
+
+  async function iniciar() {
+    ui.carregando($("carregando"));
+    try {
+      const [animais, vets] = await Promise.all([api("GET", "/api/animais"), api("GET", "/api/publico/veterinarios")]);
+      if (!animais.length) {
+        ui.vazio($("carregando"), `Nenhum animal ativo. <a href="animais.html?novo=1">Cadastre um animal</a> primeiro.`, "bi-emoji-neutral");
+        return;
+      }
+      $("carregando").innerHTML = "";
+      $("form").classList.remove("d-none");
+      $("animal").innerHTML = `<option value="">Selecione…</option>` + animais.map((a) =>
+        `<option value="${a.id}">${esc(a.nome)} (${esc(a.especie)})${s.usuario.perfil !== "Tutor" ? " — " + esc(a.tutor) : ""}</option>`).join("");
+      $("vet").innerHTML = `<option value="">Selecione…</option>` + vets.map((v) =>
+        `<option value="${v.id}">${esc(v.nome)} — ${esc(v.especialidades.join(", ") || "Clínica")}</option>`).join("");
+      if (param("animalId")) $("animal").value = param("animalId");
+      if (vets.length === 1) $("vet").value = vets[0].id;
+
+      const hoje = fmt.hojeIso();
+      $("data").value = hoje; $("data").min = hoje;
+      const prox = new Date(Date.now() + 60 * 60 * 1000);
+      $("hora").value = `${String(prox.getHours()).padStart(2, "0")}:${prox.getMinutes() < 30 ? "00" : "30"}`;
+      $("vet").addEventListener("change", ocupados);
+      $("data").addEventListener("change", ocupados);
+      ocupados();
+    } catch (err) { ui.erro($("carregando"), err); }
+  }
+
+  async function ocupados() {
+    const el = $("ocupados");
+    if (!$("vet").value || !$("data").value) return ui.vazio(el, "Selecione veterinário e data.", "bi-hand-index");
+    ui.carregando(el);
+    try {
+      const lista = (await api("GET", `/api/agendamentos?data=${$("data").value}&veterinarioId=${$("vet").value}`))
+        .filter((a) => a.status === "Agendado" || a.status === "EmAtendimento");
+      if (!lista.length) {
+        // Tutores só enxergam os próprios agendamentos (RN02): a lista não mostra horários de outros tutores.
+        return ui.vazio(el, s.usuario.perfil === "Tutor" ? "Sem consultas suas neste dia. Se o horário estiver ocupado, o sistema avisará." : "Nenhum horário ocupado neste dia.", "bi-calendar-check");
+      }
+      el.innerHTML = `<ul class="list-group list-group-flush">${lista.map((a) =>
+        `<li class="list-group-item px-0 d-flex justify-content-between"><span><strong>${fmt.hora(a.dataHora)}</strong> · ${esc(a.animal)}</span>${badge(a.status)}</li>`).join("")}</ul>`;
+    } catch (err) { ui.erro(el, err); }
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = $("msg");
+    msg.innerHTML = "";
+    if (!e.target.checkValidity()) { e.target.classList.add("was-validated"); return; }
+    const inicio = new Date(`${$("data").value}T${$("hora").value}`);
+    const corpo = { animalId: Number($("animal").value), veterinarioId: Number($("vet").value), dataHora: inicio.toISOString(), motivo: $("motivo").value.trim() || null };
+    await ui.ocupado($("btn"), async () => {
+      try {
+        const a = await api("POST", "/api/agendamentos", corpo);
+        msg.innerHTML = `<div class="alert alert-success mb-0"><i class="bi bi-check-circle me-1"></i>Consulta de <strong>${esc(a.animal)}</strong> com ${esc(a.veterinario)}
+          em <strong>${fmt.dataHora(a.dataHora)}</strong> ${badge(a.status)}. <a class="alert-link" href="agenda.html?data=${$("data").value}">Ver agenda</a></div>`;
+        ui.toast("Consulta agendada.");
+        ocupados();
+      } catch (err) { ui.erro(msg, err); }
+    });
+  });
+</script>
+</body>
+</html>

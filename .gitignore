@@ -1,0 +1,19 @@
+# .NET / Visual Studio / VS Code
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+*.trx
+*.coverage
+
+# Segredos locais (caso alguém crie manualmente)
+appsettings.Local.json
+secrets.json
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

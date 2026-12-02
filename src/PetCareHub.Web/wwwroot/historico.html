@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Histórico do animal · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="page-title"><i class="bi bi-clock-history text-primary me-1"></i><span id="titulo">Histórico do animal</span></h1>
+      <p class="page-sub mb-0">Consultas, procedimentos, carteira de vacinação e próximas doses.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2" id="atalhosTopo">
+      <a class="btn btn-outline-secondary" href="animais.html"><i class="bi bi-arrow-left me-1"></i>Animais</a>
+    </div>
+  </div>
+
+  <div id="estado"></div>
+
+  <div id="conteudoHistorico" class="d-none">
+    <!-- Ficha do animal -->
+    <div class="card mb-3">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h2 class="h5 mb-0" id="nomeAnimal"></h2>
+            <span id="statusAnimal"></span>
+          </div>
+          <div class="small text-body-secondary" id="detalhesAnimal"></div>
+        </div>
+        <div id="acaoAgendar"></div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <!-- Próximas doses -->
+      <div class="col-12 col-lg-5">
+        <div class="card h-100">
+          <div class="card-header"><i class="bi bi-calendar-event me-1"></i>Próximas doses de vacina</div>
+          <div class="card-body" id="proximasDoses"></div>
+        </div>
+      </div>
+
+      <!-- Carteira de vacinas -->
+      <div class="col-12 col-lg-7">
+        <div class="card h-100">
+          <div class="card-header"><i class="bi bi-shield-check me-1"></i>Vacinas aplicadas</div>
+          <div class="card-body" id="carteiraVacinas"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Linha do tempo clínica -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-list-check me-1"></i>Linha do tempo de consultas e atendimentos</div>
+      <div class="card-body" id="linhaTempo"></div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, param, badge, rotulo, exigirLogin } = App;
+  const s = exigirLogin(["Tutor", "Atendente", "Veterinario", "Administrador"]);
+  const $ = (id) => document.getElementById(id);
+  const id = param("id");
+
+  if (s) iniciar();
+
+  async function iniciar() {
+    if (!id || !/^\d+$/.test(id)) {
+      ui.vazio($("estado"), `Animal não informado. <a href="animais.html">Escolher animal</a>.`, "bi-exclamation-circle");
+      return;
+    }
+
+    ui.carregando($("estado"), "Carregando histórico…");
+    try {
+      const h = await api("GET", `/api/animais/${id}/historico`);
+      $("estado").innerHTML = "";
+      $("conteudoHistorico").classList.remove("d-none");
+      render(h);
+    } catch (err) {
+      ui.erro($("estado"), err);
+    }
+  }
+
+  function render(h) {
+    const a = h.animal;
+    $("titulo").textContent = `Histórico · ${a.nome}`;
+    $("nomeAnimal").textContent = a.nome;
+    $("statusAnimal").innerHTML = a.ativo
+      ? '<span class="badge text-bg-success">Ativo</span>'
+      : '<span class="badge text-bg-secondary">Inativo</span>';
+
+    const partes = [
+      `${esc(a.especie)} · ${esc(a.raca)}`,
+      `Tutor: <strong>${esc(a.tutor)}</strong>`,
+      a.dataNascimento ? `Nascimento: ${fmt.data(a.dataNascimento)}` : null,
+      a.pesoKg != null ? `Peso: ${Number(a.pesoKg).toLocaleString("pt-BR")} kg` : null
+    ].filter(Boolean);
+    $("detalhesAnimal").innerHTML = partes.join(" · ");
+
+    if (a.ativo && s.usuario.perfil !== "Veterinario") {
+      $("acaoAgendar").innerHTML = `<a class="btn btn-primary" href="agendar.html?animalId=${a.id}"><i class="bi bi-calendar-plus me-1"></i>Agendar consulta</a>`;
+    }
+
+    renderProximas(h.proximasDoses || []);
+    renderVacinas(h.vacinas || []);
+    renderLinha(h.linha || []);
+  }
+
+  function renderProximas(lista) {
+    const el = $("proximasDoses");
+    if (!lista.length) return ui.vazio(el, "Nenhuma próxima dose programada.", "bi-calendar-check");
+    el.innerHTML = `<ul class="list-group list-group-flush">${lista.map((d) => `
+      <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <strong>${esc(d.vacina)}</strong>
+          <div class="small text-body-secondary">
+            Última: dose ${d.ultimaDose}${d.ultimaFoiReforco ? " (reforço)" : ""} em ${fmt.data(d.dataUltimaAplicacao)}
+          </div>
+        </div>
+        <div class="text-end">
+          <div class="fw-semibold">${fmt.data(d.proximaDoseEm)}</div>
+          ${d.atrasada
+            ? '<span class="badge text-bg-danger">Atrasada</span>'
+            : '<span class="badge text-bg-info">Programada</span>'}
+        </div>
+      </li>`).join("")}</ul>`;
+  }
+
+  function renderVacinas(lista) {
+    const el = $("carteiraVacinas");
+    if (!lista.length) return ui.vazio(el, "Nenhuma vacina aplicada até o momento.", "bi-shield");
+    el.innerHTML = `<div class="table-responsive"><table class="table table-sm table-responsive-stack mb-0">
+      <thead><tr><th>Vacina</th><th>Dose</th><th>Lote</th><th>Aplicada em</th><th>Próxima dose</th></tr></thead>
+      <tbody>${lista.map((v) => `<tr>
+        <td data-label="Vacina"><strong>${esc(v.vacina)}</strong></td>
+        <td data-label="Dose">Dose ${v.numeroDose}${v.ehReforco ? ' <span class="badge text-bg-info">Reforço</span>' : ""}</td>
+        <td data-label="Lote">${esc(v.lote)}</td>
+        <td data-label="Aplicada em">${fmt.data(v.dataAplicacao)}</td>
+        <td data-label="Próxima dose">${v.proximaDoseEm ? fmt.data(v.proximaDoseEm) : "—"}</td>
+      </tr>`).join("")}</tbody></table></div>`;
+  }
+
+  function renderLinha(lista) {
+    const el = $("linhaTempo");
+    if (!lista.length) return ui.vazio(el, "Nenhuma consulta ou atendimento registrado para este animal.", "bi-calendar-x");
+
+    el.innerHTML = `<ul class="timeline">${lista.map((item) => {
+      const procsHtml = item.procedimentos && item.procedimentos.length
+        ? `<div class="mt-2"><div class="small fw-semibold">Procedimentos</div>
+            <ul class="small mb-0">${item.procedimentos.map((p) =>
+              `<li>${esc(p.nome)} (${p.quantidade}x ${fmt.dinheiro(p.valorCobrado)}) — <strong>${fmt.dinheiro(p.subtotal)}</strong></li>`).join("")}</ul></div>`
+        : "";
+
+      const vacsHtml = item.vacinas && item.vacinas.length
+        ? `<div class="mt-2"><div class="small fw-semibold">Vacinas</div>
+            <ul class="small mb-0">${item.vacinas.map((v) =>
+              `<li>${esc(v.vacina)} — dose ${v.numeroDose}${v.ehReforco ? " (reforço)" : ""}, lote ${esc(v.lote)}${v.proximaDoseEm ? ` · próxima em ${fmt.data(v.proximaDoseEm)}` : ""}</li>`).join("")}</ul></div>`
+        : "";
+
+      const clinicoHtml = item.anamnese || item.diagnostico
+        ? `<div class="mt-2 p-2 rounded bg-light small">
+            ${item.anamnese ? `<div><strong>Anamnese:</strong> ${esc(item.anamnese)}</div>` : ""}
+            ${item.diagnostico ? `<div><strong>Diagnóstico:</strong> ${esc(item.diagnostico)}</div>` : ""}
+          </div>`
+        : "";
+
+      const finHtml = item.lancamento
+        ? `<div class="mt-2 d-flex flex-wrap align-items-center gap-2 small">
+            <span><i class="bi bi-cash-coin me-1 text-primary"></i>Cobrança: <strong>${fmt.dinheiro(item.lancamento.valorTotal)}</strong></span>
+            <span>Saldo: <strong>${fmt.dinheiro(item.lancamento.saldoDevedor)}</strong></span>
+            ${badge(item.lancamento.status)}
+            <a class="btn btn-sm btn-outline-primary py-0" href="financeiro.html?id=${item.lancamento.id}">Ver cobrança</a>
+          </div>`
+        : "";
+
+      const abrirAtendimento = item.atendimentoId && s.usuario.perfil !== "Tutor"
+        ? `<a class="btn btn-sm btn-outline-secondary py-0" href="atendimento.html?id=${item.atendimentoId}">Abrir atendimento</a>`
+        : "";
+
+      return `<li>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <strong>${fmt.dataHora(item.dataHora)}</strong> · ${esc(item.veterinario)}
+            ${item.motivo ? `<span class="text-body-secondary small">· ${esc(item.motivo)}</span>` : ""}
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            ${badge(item.statusAgendamento)}
+            ${abrirAtendimento}
+          </div>
+        </div>
+        ${clinicoHtml}${procsHtml}${vacsHtml}${finHtml}
+      </li>`;
+    }).join("")}</ul>`;
+  }
+</script>
+</body>
+</html>

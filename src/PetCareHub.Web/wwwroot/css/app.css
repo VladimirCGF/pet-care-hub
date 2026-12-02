@@ -1,0 +1,103 @@
+/* PetCare Hub — identidade visual */
+:root {
+  --pc-primaria: #0f766e;
+  --pc-primaria-escura: #115e59;
+  --pc-primaria-clara: #ccfbf1;
+  --pc-fundo: #f4f7f6;
+  --pc-texto: #1f2a2e;
+  --pc-suave: #5b6b70;
+  --bs-primary: #0f766e;
+  --bs-primary-rgb: 15, 118, 110;
+  --bs-link-color: #0f766e;
+  --bs-link-color-rgb: 15, 118, 110;
+  --bs-link-hover-color: #115e59;
+  --bs-body-color: #1f2a2e;
+  --bs-body-bg: #f4f7f6;
+}
+
+body {
+  background: var(--pc-fundo);
+  color: var(--pc-texto);
+  font-size: 1rem;
+  line-height: 1.55;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1; }
+
+.btn-primary {
+  --bs-btn-bg: var(--pc-primaria);
+  --bs-btn-border-color: var(--pc-primaria);
+  --bs-btn-hover-bg: var(--pc-primaria-escura);
+  --bs-btn-hover-border-color: var(--pc-primaria-escura);
+  --bs-btn-active-bg: var(--pc-primaria-escura);
+  --bs-btn-disabled-bg: var(--pc-primaria);
+  --bs-btn-disabled-border-color: var(--pc-primaria);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--pc-primaria);
+  --bs-btn-border-color: var(--pc-primaria);
+  --bs-btn-hover-bg: var(--pc-primaria);
+  --bs-btn-hover-border-color: var(--pc-primaria);
+  --bs-btn-active-bg: var(--pc-primaria-escura);
+}
+.text-primary { color: var(--pc-primaria) !important; }
+.bg-primary { background-color: var(--pc-primaria) !important; }
+
+.navbar-pc { background: var(--pc-primaria); }
+.navbar-pc .navbar-brand { font-weight: 700; letter-spacing: .2px; }
+.navbar-pc .nav-link { color: rgba(255,255,255,.85); }
+.navbar-pc .nav-link:hover, .navbar-pc .nav-link.active { color: #fff; }
+.navbar-pc .nav-link.active { font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
+
+.page-title { font-size: 1.6rem; font-weight: 700; margin-bottom: .25rem; }
+.page-sub { color: var(--pc-suave); margin-bottom: 1.25rem; }
+
+.card { border: 0; box-shadow: 0 1px 3px rgba(16, 42, 40, .08); border-radius: .75rem; }
+.card-header { background: #fff; border-bottom: 1px solid #e7eeec; font-weight: 600; border-radius: .75rem .75rem 0 0 !important; }
+
+.estado { text-align: center; padding: 2rem 1rem; color: var(--pc-suave); }
+.estado i { font-size: 2rem; display: block; margin-bottom: .5rem; }
+
+.badge-status { font-weight: 600; }
+.status-Agendado { background: #dbeafe; color: #1e40af; }
+.status-EmAtendimento { background: #fef3c7; color: #92400e; }
+.status-Concluido, .status-Pago { background: #dcfce7; color: #166534; }
+.status-Cancelado, .status-Faltou { background: #f1f5f9; color: #475569; }
+.status-Pendente { background: #fee2e2; color: #991b1b; }
+.status-ParcialmentePago { background: #fef3c7; color: #92400e; }
+
+.regra { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+
+.campo-incompleto { border-color: #d97706 !important; box-shadow: 0 0 0 .2rem rgba(217,119,6,.2) !important; }
+
+.timeline { list-style: none; padding-left: 0; margin: 0; }
+.timeline > li { position: relative; padding-left: 1.5rem; padding-bottom: 1.25rem; border-left: 2px solid #d5e3e0; margin-left: .5rem; }
+.timeline > li:last-child { border-left-color: transparent; }
+.timeline > li::before {
+  content: ""; position: absolute; left: -7px; top: .35rem; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--pc-primaria); border: 2px solid #fff;
+}
+
+.atalho { text-decoration: none; color: inherit; display: block; height: 100%; }
+.atalho .card { transition: transform .12s ease, box-shadow .12s ease; height: 100%; }
+.atalho:hover .card { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16,42,40,.12); }
+.atalho i { font-size: 1.6rem; color: var(--pc-primaria); }
+
+.toast-container { z-index: 1090; }
+
+table.table td, table.table th { vertical-align: middle; }
+
+@media (max-width: 575.98px) {
+  .page-title { font-size: 1.35rem; }
+  .table-responsive-stack thead { display: none; }
+  .table-responsive-stack tr { display: block; border: 1px solid #e3ecea; border-radius: .5rem; margin-bottom: .75rem; background: #fff; }
+  .table-responsive-stack td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .4rem .75rem; }
+  .table-responsive-stack td::before { content: attr(data-label); font-weight: 600; color: var(--pc-suave); }
+  .table-responsive-stack td.acoes { justify-content: flex-end; }
+  .table-responsive-stack td.acoes::before { content: none; }
+}
+
+footer { color: var(--pc-suave); font-size: .85rem; }

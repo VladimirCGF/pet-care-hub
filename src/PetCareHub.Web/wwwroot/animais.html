@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animais · PetCare Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+<main class="container">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+    <div>
+      <h1 class="page-title"><i class="bi bi-heart-pulse text-primary me-1"></i><span id="titulo">Animais</span></h1>
+      <p class="page-sub" id="sub">Cadastro e acesso ao histórico clínico.</p>
+    </div>
+    <button class="btn btn-primary d-none" id="btnNovo"><i class="bi bi-plus-lg me-1"></i>Novo animal</button>
+  </div>
+
+  <div class="card mb-3 d-none" id="cardForm">
+    <div class="card-header" id="tituloForm">Novo animal</div>
+    <div class="card-body">
+      <form id="form" class="row g-3" novalidate>
+        <div class="col-12 col-md-6 d-none" id="grupoTutor">
+          <label class="form-label" for="tutor">Tutor *</label>
+          <input class="form-control mb-1" id="buscaTutor" placeholder="Buscar por nome ou CPF…">
+          <select id="tutor" class="form-select"></select>
+        </div>
+        <div class="col-12 col-md-6"><label class="form-label" for="nome">Nome *</label><input id="nome" class="form-control" maxlength="80" required></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="especie">Espécie *</label><select id="especie" class="form-select" required></select></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="raca">Raça *</label><select id="raca" class="form-select" required></select></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="nascimento">Nascimento</label><input id="nascimento" type="date" class="form-control"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="peso">Peso (kg)</label><input id="peso" type="number" step="0.1" min="0.1" max="200" class="form-control"></div>
+        <div class="col-12"><div id="msgForm"></div></div>
+        <div class="col-12 d-flex gap-2 justify-content-end">
+          <button type="button" class="btn btn-outline-secondary" id="btnCancelar">Cancelar</button>
+          <button class="btn btn-primary" id="btnSalvar" type="submit"><i class="bi bi-check2 me-1"></i>Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><i class="bi bi-list-ul me-1"></i>Lista</span>
+      <div class="form-check form-switch mb-0 small">
+        <input class="form-check-input" type="checkbox" id="inativos"><label class="form-check-label" for="inativos">Mostrar inativos</label>
+      </div>
+    </div>
+    <div class="card-body" id="lista"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const { api, ui, esc, fmt, param, exigirLogin } = App;
+  const s = exigirLogin(["Tutor", "Atendente", "Veterinario", "Administrador"]);
+  const $ = (id) => document.getElementById(id);
+  let especies = [], editando = null;
+
+  if (s) iniciar();
+
+  async function iniciar() {
+    const perfil = s.usuario.perfil;
+    const podeEditar = perfil !== "Veterinario";
+    const equipe = ["Atendente", "Administrador"].includes(perfil);
+    if (perfil === "Tutor") $("titulo").textContent = "Meus animais";
+    if (perfil === "Veterinario") $("sub").textContent = "Consulta (somente leitura) e histórico clínico.";
+    if (podeEditar) $("btnNovo").classList.remove("d-none");
+    if (equipe) $("grupoTutor").classList.remove("d-none");
+
+    try { especies = await api("GET", "/api/publico/especies"); } catch (err) { ui.erro($("lista"), err); return; }
+    $("especie").innerHTML = `<option value="">Selecione…</option>` + especies.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join("");
+    $("especie").addEventListener("change", preencherRacas);
+    preencherRacas();
+
+    $("btnNovo").addEventListener("click", () => abrirForm(null));
+    $("btnCancelar").addEventListener("click", fecharForm);
+    $("inativos").addEventListener("change", carregar);
+    $("form").addEventListener("submit", salvar);
+    let t; $("buscaTutor").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => carregarTutores(), 300); });
+
+    await carregar();
+    if (param("novo") && podeEditar) abrirForm(null);
+  }
+
+  function preencherRacas(racaId) {
+    const e = especies.find((x) => x.id == $("especie").value);
+    $("raca").innerHTML = `<option value="">${e ? "Selecione…" : "Escolha a espécie"}</option>` +
+      (e ? e.racas.map((r) => `<option value="${r.id}">${esc(r.nome)}</option>`).join("") : "");
+    if (typeof racaId === "number") $("raca").value = racaId;
+  }
+
+  async function carregarTutores(selecionado) {
+    const busca = $("buscaTutor").value.trim();
+    $("tutor").innerHTML = `<option>Carregando…</option>`;
+    try {
+      const tutores = await api("GET", `/api/tutores${busca ? "?busca=" + encodeURIComponent(busca) : ""}`);
+      $("tutor").innerHTML = tutores.length
+        ? `<option value="">Selecione…</option>` + tutores.map((t) => `<option value="${t.id}">${esc(t.nome)} — CPF ${esc(t.cpf)}</option>`).join("")
+        : `<option value="">Nenhum tutor encontrado</option>`;
+      const alvo = selecionado || param("tutorId");
+      if (alvo) $("tutor").value = alvo;
+    } catch (err) { $("tutor").innerHTML = `<option value="">Erro ao carregar tutores</option>`; }
+  }
+
+  async function abrirForm(animal) {
+    editando = animal;
+    $("msgForm").innerHTML = "";
+    $("form").classList.remove("was-validated");
+    $("tituloForm").textContent = animal ? `Editar ${animal.nome}` : "Novo animal";
+    $("nome").value = animal ? animal.nome : "";
+    $("especie").value = animal ? animal.especieId : "";
+    preencherRacas(animal ? animal.racaId : undefined);
+    $("nascimento").value = animal && animal.dataNascimento ? animal.dataNascimento : "";
+    $("peso").value = animal && animal.pesoKg ? animal.pesoKg : "";
+    $("nascimento").max = fmt.hojeIso();
+    $("cardForm").classList.remove("d-none");
+    if (!$("grupoTutor").classList.contains("d-none")) {
+      $("tutor").disabled = !!animal;
+      await carregarTutores(animal ? animal.tutorId : null);
+      if (animal) $("tutor").innerHTML = `<option value="${animal.tutorId}">${esc(animal.tutor)}</option>`;
+    }
+    $("nome").focus();
+  }
+  function fecharForm() { $("cardForm").classList.add("d-none"); editando = null; }
+
+  async function salvar(e) {
+    e.preventDefault();
+    const equipe = !$("grupoTutor").classList.contains("d-none");
+    if (!$("form").checkValidity() || (equipe && !editando && !$("tutor").value)) {
+      $("form").classList.add("was-validated");
+      $("msgForm").innerHTML = `<div class="alert alert-warning mb-0">Preencha os campos obrigatórios${equipe ? " e selecione o tutor" : ""}.</div>`;
+      return;
+    }
+    const corpo = {
+      tutorId: equipe ? Number($("tutor").value) : null,
+      especieId: Number($("especie").value), racaId: Number($("raca").value), nome: $("nome").value.trim(),
+      dataNascimento: $("nascimento").value || null, pesoKg: $("peso").value ? Number($("peso").value) : null,
+    };
+    await ui.ocupado($("btnSalvar"), async () => {
+      try {
+        const a = editando ? await api("PUT", `/api/animais/${editando.id}`, corpo) : await api("POST", "/api/animais", corpo);
+        ui.toast(editando ? "Animal atualizado." : `${a.nome} cadastrado.`);
+        fecharForm();
+        await carregar();
+      } catch (err) { ui.erro($("msgForm"), err); }
+    });
+  }
+
+  async function inativar(a) {
+    if (!confirm(`Inativar ${a.nome}? O histórico será preservado.`)) return;
+    try { await api("DELETE", `/api/animais/${a.id}`); ui.toast(`${a.nome} inativado.`); await carregar(); }
+    catch (err) { ui.toast(err.message, "danger"); }
+  }
+
+  let animais = [];
+  async function carregar() {
+    const el = $("lista");
+    ui.carregando(el);
+    try {
+      const qs = new URLSearchParams();
+      if ($("inativos").checked) qs.set("incluirInativos", "true");
+      if (param("tutorId")) qs.set("tutorId", param("tutorId"));
+      animais = await api("GET", `/api/animais?${qs}`);
+      if (!animais.length) return ui.vazio(el, s.usuario.perfil === "Tutor" ? "Você ainda não cadastrou nenhum animal." : "Nenhum animal encontrado.", "bi-emoji-neutral");
+      const podeEditar = s.usuario.perfil !== "Veterinario";
+      const agendar = s.usuario.perfil !== "Veterinario";
+      el.innerHTML = `<div class="table-responsive"><table class="table table-hover table-responsive-stack mb-0">
+        <thead><tr><th>Nome</th><th>Espécie / raça</th><th>Tutor</th><th>Nascimento</th><th>Situação</th><th></th></tr></thead><tbody>
+        ${animais.map((a, i) => `<tr>
+          <td data-label="Nome"><strong>${esc(a.nome)}</strong></td>
+          <td data-label="Espécie">${esc(a.especie)} · ${esc(a.raca)}</td>
+          <td data-label="Tutor">${esc(a.tutor)}</td>
+          <td data-label="Nascimento">${fmt.data(a.dataNascimento)}</td>
+          <td data-label="Situação">${a.ativo ? '<span class="badge text-bg-success">Ativo</span>' : '<span class="badge text-bg-secondary">Inativo</span>'}</td>
+          <td class="acoes text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="historico.html?id=${a.id}"><i class="bi bi-clock-history"></i> Histórico</a>
+            ${agendar && a.ativo ? `<a class="btn btn-sm btn-outline-primary" href="agendar.html?animalId=${a.id}"><i class="bi bi-calendar-plus"></i></a>` : ""}
+            ${podeEditar && a.ativo ? `<button class="btn btn-sm btn-outline-secondary" data-editar="${i}" title="Editar"><i class="bi bi-pencil"></i></button>
+              <button class="btn btn-sm btn-outline-danger" data-inativar="${i}" title="Inativar"><i class="bi bi-archive"></i></button>` : ""}
+          </td></tr>`).join("")}
+        </tbody></table></div>`;
+      el.querySelectorAll("[data-editar]").forEach((b) => b.addEventListener("click", () => abrirForm(animais[b.dataset.editar])));
+      el.querySelectorAll("[data-inativar]").forEach((b) => b.addEventListener("click", () => inativar(animais[b.dataset.inativar])));
+    } catch (err) { ui.erro(el, err); }
+  }
+</script>
+</body>
+</html>
