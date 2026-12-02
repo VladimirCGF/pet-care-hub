@@ -1,19 +1,43 @@
-# .NET / Visual Studio / VS Code
-bin/
-obj/
+# Compilação e artefatos .NET
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+publish/
+out/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Testes e cobertura
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# IDEs e editores (Visual Studio, VS Code, Rider)
 .vs/
+.vscode/
+.idea/
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
-TestResults/
-*.trx
-*.coverage
+*.swp
+*~
 
-# Segredos locais (caso alguém crie manualmente)
+# Segredos locais e variáveis de ambiente
+.env
+.env.*
 appsettings.Local.json
+appsettings.*.local.json
 secrets.json
+
+# Logs e caches
+*.log
+*.cache
 
 # Sistema operacional
 .DS_Store
 Thumbs.db
+desktop.ini

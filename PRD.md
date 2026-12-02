@@ -19,8 +19,8 @@ O **PetCare Hub** é uma aplicação web com API REST própria em **ASP.NET Core
 | **Persistência e Seed** (`PetCareHub.Data`) | Concluído | **100%** | `DbContext`, fluent configurations, tokens de concorrência (`rowversion`), migration inicial e seed idempotente. |
 | **API REST e ViaCEP** (`PetCareHub.Api`) | Concluído | **98%** | Todos os endpoints públicos, autenticados e administrativos documentados no Swagger + integração ViaCEP + `ProblemDetails`. |
 | **Front-end Web** (`PetCareHub.Web`) | Concluído (código) | **95%** | Todas as **11 telas** implementadas e validadas sintaticamente (`node --check`). Pendente apenas validação funcional ao vivo no navegador (375 px e 1280 px) com API + SQL Server. |
-| **Testes e Validação E2E** (`scripts/`) | Parcial | **60%** | `scripts/teste-aceite.ps1` pronto; build `.NET` e sintaxe JS validados. Falta executar API + SQL Server localmente para rodar `teste-aceite.ps1`, fluxo manual pela UI e queries SQL. |
-| **Documentação, Git e Entrega** | Parcial | **55%** | `README.md` criado e Seção 15 (item 6) de `PetCareHub_Escopo.md` atualizada. Pendente: repositório Git (`.git`/`.gitignore`), autoria dos integrantes e campos `[PREENCHER]` do escopo. |
+| **Testes e Validação E2E** (`tests/`, `scripts/`) | Parcial | **80%** | Suíte unitária `tests/PetCareHub.Tests` (`xUnit`) implementada para regras de domínio + `scripts/teste-aceite.ps1` pronto. Falta executar API + SQL Server localmente para rodar `teste-aceite.ps1`, fluxo manual pela UI e queries SQL. |
+| **Documentação, Git e Entrega** | Parcial | **70%** | Repositório Git inicializado e conectado a `origin/main`, `.gitignore` e `README.md` prontos. Pendente: acesso ao professor (`jhoseju@gmail.com`), seção de autoria no `README.md` e campos `[PREENCHER]` de `PetCareHub_Escopo.md`. |
 
 > **Status frente à regra de nota máxima (3,5/10,0):** Os bloqueadores de código que impediam os passos 7 a 13 pela interface (`atendimento.html`, `historico.html`, `financeiro.html`) foram **resolvidos**. Agora, o foco crítico para garantir a nota plena é **configurar os User Secrets e SQL Server locais, executar e validar o fluxo completo de ponta a ponta** e finalizar a entrega no Git com a autoria da dupla.
 
@@ -140,17 +140,15 @@ Como o ambiente local do usuário (User Secrets em `AppData`, SQL Server e rede 
 ### 3.2 Prioridade P0/P1 — Git, Autoria e Fechamento Acadêmico
 
 1. **Repositório Git e controle de versão:**
-   - Inicializar o repositório (`git init`) ou conectar ao remoto da dupla.
-   - Criar `.gitignore` padrão .NET (ignorando `bin/`, `obj/`, `.vs/`, segredos locais).
-   - Conceder acesso ao professor (`jhoseju@gmail.com`).
-   - Versionar com commits identificáveis por integrante (incluindo `Co-authored-by:` em programação em par).
+   - Enviar alterações locais pendentes (`.gitignore`, `tests/PetCareHub.Tests`, `PetCareHub.sln`, `README.md`, `PRD.md`) para `origin/main`.
+   - Conceder acesso ao professor (`jhoseju@gmail.com`) no GitHub.
+   - Registrar commits identificáveis por integrante (incluindo `Co-authored-by:` em programação em par).
 2. **Preencher metadados pendentes:**
    - Preencher os campos `[PREENCHER]` em `PetCareHub_Escopo.md` (Seção 1: URL do repositório, confirmação de acesso, nomes/perfis Git e hash do commit final; Seção 13: tabela de autoria e commits/PRs; Seção 14: checklist dos marcos).
    - Adicionar a seção de autoria por integrante com commits/PRs ao `README.md`.
 
 ### 3.3 Prioridade P2 — Melhorias Opcionais (Não Bloqueantes)
 
-- **Testes unitários/integração (`xUnit`):** criar projeto `tests/PetCareHub.Tests` cobrindo regras puras de domínio (`Agendamento`, `Atendimento`, `AplicacaoVacina`, `LancamentoFinanceiro`, `Animal`, `CpfAttribute`).
 - **Operações administrativas extras na API:** editar usuários (`PUT /api/admin/usuarios/{id}`), editar/inativar espécies, raças e especialidades, ou endpoint `DELETE /api/tutores/{id}` dedicado (atualmente tutores são inativados via `DELETE /api/admin/usuarios/{id}`).
 
 ---
