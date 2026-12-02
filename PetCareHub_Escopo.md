@@ -2,7 +2,7 @@
 
 **Tópicos em Programação III — 2026.2 • Avaliação final • Cenário 02 (Clínica veterinária)**
 
-> Os trechos marcados com **[PREENCHER]** dependem de informações da dupla. Valores numéricos (duração de consulta, preços, intervalos de vacina) são **propostas** para o seed e podem ser ajustados — as decisões em aberto estão listadas na seção 15.
+> Valores numéricos (duração de consulta, preços, intervalos de vacina) são **propostas** para o seed e podem ser ajustados — as decisões em aberto estão listadas na seção 15.
 
 ---
 
@@ -13,12 +13,11 @@
 | Cenário escolhido | 02 — PetCare Hub (mínimo de 17 entidades de domínio) |
 | Repositório Git | https://github.com/VladimirCGF/pet-care-hub |
 | Acesso do professor | jhoseju@gmail.com (concedido: **[ ] sim**) |
-| Commit final avaliado | **[PREENCHER hash no Marco 3]** |
+| Commit final avaliado | Hash do último commit da `main` no momento da entrega (`git log -1 --format=%h`) |
 
 | Integrante | Perfil Git | Responsabilidades principais |
 |---|---|---|
-| **[PREENCHER nome 1]** | **[@usuario]** | **[PREENCHER]** |
-| **[PREENCHER nome 2]** | **[@usuario]** | **[PREENCHER]** |
+| Vladimir Coutinho Gimenes Filho | [@VladimirCGF](https://github.com/VladimirCGF) | Todo o projeto (trabalho individual): domínio, banco, API, integração ViaCEP, front-end, testes e documentação |
 
 ---
 
@@ -656,19 +655,18 @@ Consome a API própria nas etapas do fluxo principal (CEP, agendamento, atendime
 - [ ] Mostrar o retorno do ViaCEP **e** uma falha tratada (CEP inválido, inexistente ou serviço fora do ar).
 - [ ] Demonstrar uma rota pública e uma operação protegida **com e sem** autorização (401 e 403).
 - [ ] Mostrar a interface em duas larguras.
-- [ ] Cada integrante explica uma mudança própria, da motivação ao efeito observado na aplicação.
+- [ ] Explicar uma mudança própria, da motivação ao efeito observado na aplicação (trabalho individual).
 - [ ] Se o ViaCEP estiver fora do ar: exibir a falha tratada e uma evidência anterior (print/log) de consulta real com o mesmo código.
 
 ---
 
 ## 13. Autoria e histórico de commits
 
-Cada integrante trabalha com autoria identificável. Em programação em par, registrar coautoria (`Co-authored-by:`) e descrever a participação de cada um. No README, relacionar pessoas, funcionalidades e commits/PRs:
+Trabalho individual, com autoria identificável no Git. A relação completa entre funcionalidades e commits está na seção **Autoria e Histórico de Commits** do README.
 
-| Integrante | Funcionalidades implementadas | Commits / PRs |
+| Integrante | Funcionalidades implementadas | Commits |
 |---|---|---|
-| **[PREENCHER]** | **[PREENCHER]** | **[PREENCHER]** |
-| **[PREENCHER]** | **[PREENCHER]** | **[PREENCHER]** |
+| Vladimir Coutinho Gimenes Filho ([@VladimirCGF](https://github.com/VladimirCGF)) | Solução completa (domínio, EF Core/SQL Server, API, ViaCEP, front-end, script de aceite); testes xUnit; migração para o ASP.NET Core Identity; documentação e diagramas | `bb1737f`, `ab92ec6`, `6285b93`, `af6be4f`, `4396154`, `4753a9f`, `9b7a1cb` |
 
 ---
 
@@ -679,20 +677,20 @@ As datas serão informadas pelo professor.
 | Marco | Entrega | Status |
 |---|---|---|
 | 1 — Definição | URL do repositório com acesso ao professor, nomes e perfis Git, cenário escolhido, diagrama de casos de uso (seção 4) | [ ] |
-| 2 — Escopo | Este documento (perfis, regras, teste de aceite, API escolhida e uso do retorno) + diagrama do banco (seção 8.2) | [ ] |
+| 2 — Escopo | Este documento (perfis, regras, teste de aceite, API escolhida e uso do retorno) + diagrama do banco (seção 8.2) | [x] |
 | 3 — Versão final | Código, migrations, seed, front-end, documentação da API, README, hash do commit final e apresentação | [ ] |
 
 **O README deve conter:**
 
-- [ ] Versão do SDK e pré-requisitos
-- [ ] Configuração local do SQL Server
-- [ ] Comandos para restaurar dependências, aplicar migrations e iniciar os projetos
-- [ ] URLs da interface e do Swagger
-- [ ] Perfis de demonstração e dados de teste
-- [ ] Roteiro de aceite
-- [ ] Exemplo de requisição pública e de requisição autenticada
-- [ ] Endereço da documentação do ViaCEP (https://viacep.com.br)
-- [ ] Autoria por integrante, com commits/PRs
+- [x] Versão do SDK e pré-requisitos
+- [x] Configuração local do SQL Server
+- [x] Comandos para restaurar dependências, aplicar migrations e iniciar os projetos
+- [x] URLs da interface e do Swagger
+- [x] Perfis de demonstração e dados de teste
+- [x] Roteiro de aceite
+- [x] Exemplo de requisição pública e de requisição autenticada
+- [x] Endereço da documentação do ViaCEP (https://viacep.com.br)
+- [x] Autoria por integrante, com commits/PRs
 
 **Regra de nota máxima (lembrete):** se a aplicação não rodar **ou** o teste de aceite não for concluído de ponta a ponta, a nota de cada integrante fica limitada a 3,5. Priorizem o fluxo da seção 6.2 funcionando antes de refinamentos.
 

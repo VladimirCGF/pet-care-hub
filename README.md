@@ -181,3 +181,27 @@ Accept: application/json
   - CEPs genéricos (sem logradouro ou bairro) retornam HTTP `200` com `incompleto = true`; a interface destaca os campos faltantes e o backend grava `CorrigidoManualmente = true` ao salvar alterações manuais.
   - Falhas de rede ou timeout retornam HTTP `503` e a interface libera o preenchimento manual completo.
   - Todas as consultas bem-sucedidas são registradas como histórico em `CepConsultas` (`Origem = "ViaCEP"`, `ConsultadoEm` em UTC, `RespostaJson`).
+
+---
+
+## Autoria e Histórico de Commits
+
+**Trabalho individual.** O enunciado prevê dupla, mas este projeto foi desenvolvido por um único integrante.
+
+| Integrante | Perfil Git | E-mail dos commits |
+|---|---|---|
+| **Vladimir Coutinho Gimenes Filho** | [@VladimirCGF](https://github.com/VladimirCGF) | `vladimircoutinho@unitins.br` |
+
+### Funcionalidades e commits
+
+| Funcionalidade | Commits |
+|---|---|
+| Solução completa: domínio (20 entidades, herança TPT, RN01–RN15), EF Core + SQL Server (migration `Inicial`, seed idempotente), API REST com JWT e Swagger, integração ViaCEP, front-end com 11 telas, script de aceite e documentação de escopo | `bb1737f` |
+| Ajustes no README | `ab92ec6`, `6285b93`, `af6be4f` |
+| Testes unitários xUnit das regras de domínio (17 testes) e atualização do README e do PRD | `4396154` |
+| Migração da autenticação para o ASP.NET Core Identity (`UserManager`/`SignInManager`, roles, lockout, migration `MigraParaIdentity`) | `4753a9f` |
+| Diagramas do Identity no Escopo e seção de documentação no README | `9b7a1cb` |
+
+**Observações:**
+- O commit `bb1737f` aparece com o autor `Seu Nome <seu-email@exemplo.com>`: o Git ainda não estava configurado com o nome e o e-mail do autor quando ele foi feito. Os commits seguintes já saem com a identidade correta.
+- O commit `4753a9f` foi feito com apoio do assistente Claude Code, registrado como coautor (`Co-Authored-By`) na mensagem do commit.
