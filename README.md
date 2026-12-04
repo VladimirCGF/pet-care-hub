@@ -202,6 +202,3 @@ Accept: application/json
 | Migração da autenticação para o ASP.NET Core Identity (`UserManager`/`SignInManager`, roles, lockout, migration `MigraParaIdentity`) | `4753a9f` |
 | Diagramas do Identity no Escopo e seção de documentação no README | `9b7a1cb` |
 
-**Observações:**
-- O commit `bb1737f` aparece com o autor `Seu Nome <seu-email@exemplo.com>`: o Git ainda não estava configurado com o nome e o e-mail do autor quando ele foi feito. Os commits seguintes já saem com a identidade correta.
-- O commit `4753a9f` foi feito com apoio do assistente Claude Code, registrado como coautor (`Co-Authored-By`) na mensagem do commit.
